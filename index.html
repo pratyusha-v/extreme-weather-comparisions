@@ -7,7 +7,16 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <nav class="tabs" role="tablist" aria-label="Stories">
+    <span class="tabs-note">Stories:</span>
+    <a role="tab" href="#q1" data-tab="q1">Q1 · More often?</a>
+    <a role="tab" href="#q2" data-tab="q2">Q2 · Why are costs rising?</a>
+    <a role="tab" href="#q3" data-tab="q3">Q3 · Worse in the past?</a>
+    <a role="tab" href="#q4" data-tab="q4">Q4 · Can we blame climate?</a>
+  </nav>
+
   <main>
+    <div class="tab-panel" id="panel-q1" data-panel="q1" role="tabpanel">
     <header class="intro prose">
       <h1>Is it happening more often?</h1>
       <p class="lede">Ask whether extreme weather is becoming more common, and you'll usually hear one of two answers.</p>
@@ -214,6 +223,86 @@
         <li>NOAA GFDL. <a href="https://www.gfdl.noaa.gov/global-warming-and-hurricanes/">Global Warming and Hurricanes</a>.</li>
       </ul>
     </section>
+    </div>
+
+    <div class="tab-panel" id="panel-q2" data-panel="q2" role="tabpanel" hidden>
+      <header class="intro prose coming-soon">
+        <p class="q-number">Question 2</p>
+        <h1>Why are costs rising?</h1>
+        <p class="lede">Coming soon.</p>
+      </header>
+    </div>
+
+    <div class="tab-panel" id="panel-q3" data-panel="q3" role="tabpanel" hidden>
+      <header class="intro prose coming-soon">
+        <p class="q-number">Question 3</p>
+        <h1>Was it worse in the past?</h1>
+        <p class="lede">Coming soon.</p>
+      </header>
+    </div>
+
+    <div class="tab-panel" id="panel-q4" data-panel="q4" role="tabpanel" hidden>
+      <header class="intro prose">
+        <p class="q-number">Question 4</p>
+        <h1>Can we blame climate change?</h1>
+        <p class="lede">After every big disaster, someone asks whether climate change caused it. For years, scientists' answer was "you can't blame one event." That's changing.</p>
+        <p>A field called <em>attribution science</em> now tests specific disasters: it compares the world we have with a simulated world without human-caused warming, and asks how much more likely or severe the event became.</p>
+        <p>We collected every attribution study about US heat waves, wildfires, tornadoes and hurricanes, 38 in all. Each square in the chart is one study. Click any square to read it yourself.</p>
+      </header>
+
+      <section class="scrolly scrolly-q4" data-chart="q4">
+        <div class="scrolly-graphic">
+          <div id="q4-chart" class="chart-container"><p class="loading">Loading studies…</p></div>
+        </div>
+        <div class="scrolly-steps">
+          <div class="step" data-step="1">
+            <p class="step-kicker">Step 1 · What the studies found</p>
+            <p>35 of the 38 studies found that climate change made the disaster more likely or more severe. That sounds like a clear win for "every disaster is climate change."</p>
+            <p>But look at the tornado row. It's empty.</p>
+          </div>
+          <div class="step" data-step="2">
+            <p class="step-kicker">Step 2 · Grouped by storm</p>
+            <p>Studies aren't spread evenly across disasters. Hurricane Harvey alone has six studies; Sandy has three. A lot of the evidence comes from a few famous storms studied again and again.</p>
+          </div>
+          <div class="step" data-step="3">
+            <p class="step-kicker">Step 3 · When the studies came out</p>
+            <p>This science is young. The first US study here came out in 2007, and most came after 2015. "You can't blame a single storm" was true twenty years ago. Today it's partly out of date, at least for heat and hurricanes.</p>
+          </div>
+          <div class="step" data-step="4">
+            <p class="step-kicker">Step 4 · One event, or a pattern?</p>
+            <p>Some studies ask about one disaster: "Was the 2021 Pacific Northwest heat wave made worse?" Others ask about a pattern: "Are western wildfires getting worse over the decades?" Those are different questions, and the debate often mixes them up.</p>
+            <p>Heat studies are all about single events. Wildfire is split evenly, 6 and 6.</p>
+          </div>
+          <div class="step" data-step="5">
+            <p class="step-kicker">Step 5 · Studies vs. real life</p>
+            <p>The US gets about 1,200 tornadoes a year. Not one has been studied this way. Tornadoes are too small and short-lived for climate models to simulate, so scientists can't run the test.</p>
+            <p>An empty row doesn't mean "no climate link." It means "not tested yet."</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="conclusion prose">
+        <h2>So, can we blame climate change?</h2>
+        <p><b>For heat waves, mostly yes.</b> Scientists have tested many of them, and the IPCC says with high confidence that human influence is the main driver of hotter extremes.</p>
+        <p><b>For hurricanes and wildfires, partly.</b> Studies show climate change made storms wetter and fire weather worse, but how many storms form and how fires spread also depend on other things, like where people build.</p>
+        <p><b>For tornadoes, we don't know.</b> Not because the answer is "no," but because nobody can test it yet.</p>
+        <p class="takeaway">So neither side wins outright. "Every disaster is climate change" overstates what's been tested. "You can't blame any single storm" understates what science can now measure. The honest answer depends on the disaster, and every study is here for you to check.</p>
+      </section>
+
+      <section class="methods">
+        <h2>Methods &amp; sources</h2>
+        <h3>Which studies</h3>
+        <ul>
+          <li><b>Source:</b> Carbon Brief's database of extreme-weather attribution studies (as of November 2024).</li>
+          <li><b>Filter:</b> studies whose country list includes the USA. Heat waves and wildfire use Carbon Brief's own event type. Hurricane studies are the ones with "hurricane" in the event name, because Carbon Brief files them under several types (storm, rain &amp; flooding, economic impact). No US study has "tornado" in its name.</li>
+          <li><b>Grouped by storm:</b> hurricane studies are grouped by the storm named in the study (for example, all studies naming Harvey). Studies that don't name a storm, and all heat and wildfire studies, are grouped by event name and period.</li>
+          <li><b>Not a random sample:</b> researchers choose which events to study, often famous or very damaging ones. The squares show what has been studied, not how often climate change affects US disasters.</li>
+          <li>The hurricane row includes one study of an active Hawaiian (Pacific) hurricane season; the other hurricane studies are Atlantic.</li>
+        </ul>
+        <h3>How often each disaster happens (step 5)</h3>
+        <p>From the Q1 datasets, 2010s decade averages: heat waves per year in a typical big US city (EPA, average across 50 metro areas: 5.96); tornadoes per year (NOAA SPC, all ratings: 1,207); Atlantic hurricanes per year (NOAA HURDAT2, storms that reached hurricane strength: 7.2).</p>
+      </section>
+    </div>
   </main>
 
   <script type="module" src="js/main.js"></script>

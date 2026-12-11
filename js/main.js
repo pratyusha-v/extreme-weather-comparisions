@@ -1,42 +1,36 @@
-// Loads the data once, tracks each chart's step, and redraws (animated) when the step changes.
+// Loads the data, tracks each chart's step, and handles the story tabs.
 import { loadAll } from "./data.js";
 import { countChart, pctChart } from "./charts.js";
 import { swapAnimated } from "./morph.js";
+import { loadStudies, createQ4Chart } from "./q4.js";
 
-let data = null;
+// ---- Q1 charts: Plot charts redrawn per step, animated with morph.js ----
+function plotChart(el, build) {
+  let step = 1;
+  let data = null;
+  const draw = (animate) => {
+    if (!data || !el.offsetParent) return; // not loaded yet, or in a hidden tab
+    swapAnimated(el, build(data, step, el.clientWidth), { animate });
+  };
+  return {
+    setData(d) { data = d; draw(false); },
+    setStep(s) {
+      if (s === step) return;
+      step = s;
+      draw(true);
+    },
+    resize() { draw(false); }
+  };
+}
 
-// One entry per scrolly section. The step text cards in index.html drive `step`.
 const charts = {
-  count: {
-    el: document.getElementById("count-chart"),
-    step: 1,
-    build: (step, width) => countChart(data.countSeries, { step, width })
-  },
-  pct: {
-    el: document.getElementById("pct-chart"),
-    step: 1,
-    build: (step, width) => pctChart(data.series, data.yDomain, { step, width })
-  }
+  count: plotChart(document.getElementById("count-chart"),
+    (d, step, width) => countChart(d.countSeries, { step, width })),
+  pct: plotChart(document.getElementById("pct-chart"),
+    (d, step, width) => pctChart(d.series, d.yDomain, { step, width })),
+  q4: null // created once the studies are loaded
 };
-
-function draw(name, { animate }) {
-  const c = charts[name];
-  if (!data) return;
-  swapAnimated(c.el, c.build(c.step, c.el.clientWidth), { animate });
-}
-
-// Move one chart to a step (animated).
-export function setStep(name, step) {
-  const c = charts[name];
-  if (c.step === step) return;
-  c.step = step;
-  draw(name, { animate: true });
-}
-
-// Set every chart to the same step (kept as the single entry point from the notebook version).
-export function render(step) {
-  for (const name of Object.keys(charts)) setStep(name, step);
-}
+let pendingQ4Step = null;
 
 // ---- Scroll steps ----
 // A step card becomes active when it crosses the middle of the screen.
@@ -46,11 +40,30 @@ const observer = new IntersectionObserver((entries) => {
     const card = entry.target;
     const section = card.closest(".scrolly");
     section.querySelectorAll(".step").forEach((s) => s.classList.toggle("is-active", s === card));
-    setStep(section.dataset.chart, +card.dataset.step);
+    const name = section.dataset.chart;
+    const step = +card.dataset.step;
+    if (charts[name]) charts[name].setStep(step);
+    else if (name === "q4") pendingQ4Step = step;
   }
 }, { rootMargin: "-50% 0px -50% 0px" });
 
 document.querySelectorAll(".scrolly .step").forEach((card) => observer.observe(card));
+
+// ---- Tabs (for testing each story on its own) ----
+const tabs = [...document.querySelectorAll(".tabs [data-tab]")];
+const panels = [...document.querySelectorAll(".tab-panel")];
+
+function showTab(name) {
+  if (!panels.some((p) => p.dataset.panel === name)) name = "q1";
+  panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
+  tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+  window.scrollTo(0, 0);
+  // charts in a tab that was hidden have no width yet: draw them now
+  requestAnimationFrame(() => Object.values(charts).forEach((c) => c?.resize()));
+}
+
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1) || "q1");
 
 // ---- Resize: redraw at the new width, no animation ----
 let resizeTimer;
@@ -59,16 +72,28 @@ window.addEventListener("resize", () => {
   if (window.innerWidth === lastWidth) return; // ignore height-only resizes (mobile address bar)
   lastWidth = window.innerWidth;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => Object.keys(charts).forEach((n) => draw(n, { animate: false })), 150);
+  resizeTimer = setTimeout(() => Object.values(charts).forEach((c) => c?.resize()), 150);
 });
 
 // ---- Load ----
-try {
-  data = await loadAll();
-  window.__data = data; // handy for checking numbers in the console
-  Object.keys(charts).forEach((n) => draw(n, { animate: false }));
-} catch (err) {
+// Q4's data is small, so it doesn't wait for Q1's 16 MB of storm records.
+loadStudies().then((studies) => {
+  window.__studies = studies; // handy for checking numbers in the console
+  const el = document.getElementById("q4-chart");
+  charts.q4 = createQ4Chart(el, studies);
+  charts.q4.init();
+  if (pendingQ4Step !== null) charts.q4.setStep(pendingQ4Step);
+}).catch((err) => {
   console.error(err);
-  charts.count.el.textContent =
+  document.getElementById("q4-chart").textContent = `Couldn't load the studies (${err.message}).`;
+});
+
+loadAll().then((data) => {
+  window.__data = data;
+  charts.count.setData(data);
+  charts.pct.setData(data);
+}).catch((err) => {
+  console.error(err);
+  document.getElementById("count-chart").textContent =
     `Couldn't load the data (${err.message}). If you opened index.html from disk, serve the folder instead: npx serve`;
-}
+});

@@ -180,3 +180,95 @@ figcaption {
 @media (max-width: 640px) {
   .sides { grid-template-columns: 1fr; }
 }
+
+/* ---- Story tabs (for testing each question on its own) ---- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 24px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+.tabs-note { font-size: 12px; color: var(--muted); margin-right: 6px; }
+.tabs a {
+  padding: 8px 14px;
+  font-size: 14px;
+  color: #555;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  margin-bottom: -1px;
+}
+.tabs a:hover { color: #111; background: #f6f6f6; }
+.tabs a[aria-selected="true"] {
+  color: #111;
+  font-weight: 600;
+  background: #fff;
+  border-color: #e5e5e5;
+}
+.q-number {
+  font-size: 12px !important; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted) !important; margin: 0 0 4px;
+}
+.coming-soon { padding: 40px 0 200px; }
+.coming-soon .lede { color: #999; }
+
+/* ---- Q4 chart ---- */
+.q4 { position: relative; }
+.q4-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: #555; margin-bottom: 8px; }
+.q4-legend .item { display: inline-flex; align-items: center; gap: 6px; }
+.q4-legend i { display: inline-block; width: 12px; height: 12px; box-sizing: border-box; }
+.q4-svg { display: block; overflow: visible; }
+.q4-row-name { font-size: 15px; font-weight: 600; }
+.q4-row-count { font-size: 12px; fill: #888; }
+.q4-baseline { stroke: #e3e3e3; }
+.q4-step-label, .q4-axis { font-size: 11px; fill: #666; }
+.q4-step-label { font-weight: 600; fill: #444; }
+.q4-empty-note { font-size: 12px; fill: #7a8aa0; font-style: italic; dominant-baseline: middle; }
+.q4-freq-num { font-size: 22px; font-weight: 700; }
+.q4-freq-caption { font-size: 12px; fill: #666; }
+rect.study { cursor: pointer; outline: none; }
+rect.study:hover, rect.study:focus-visible { stroke: #111; stroke-width: 1.5; }
+rect.study.pinned { stroke: #111; stroke-width: 2.5; }
+.q4-tip {
+  position: absolute;
+  pointer-events: none;
+  max-width: 250px;
+  background: #222;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 6px 8px;
+  border-radius: 4px;
+  transition: opacity 0.15s;
+  z-index: 5;
+}
+.q4-note { font-size: 12px; color: #666; margin: 10px 0; max-width: 680px; }
+.q4-detail {
+  position: relative;
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  max-height: 190px;
+  overflow-y: auto;
+  background: #fff;
+}
+.q4-detail.is-empty { color: #888; border-style: dashed; }
+.q4-detail p { margin: 0 0 6px; }
+.q4-detail h4 { margin: 0 0 4px; font-size: 15px; padding-right: 24px; }
+.q4-detail-kicker { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.03em; }
+.q4-detail-outcome { font-weight: 600; }
+.q4-detail-summary { color: #444; font-style: italic; }
+.q4-detail-cite { color: #666; font-size: 12px; }
+.q4-detail a { color: #2c5d8f; font-weight: 600; }
+.q4-close {
+  position: absolute; top: 6px; right: 8px;
+  border: none; background: none; font-size: 18px; line-height: 1; cursor: pointer; color: #888;
+}
+/* the Q4 graphic is taller than Q1's, so pin it closer to the top */
+.scrolly-q4 .scrolly-graphic { top: 12px; }
