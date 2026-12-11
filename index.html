@@ -31,13 +31,28 @@
           <p>Start with what a headline would count: every tornado on record, every named Atlantic storm, every heat wave.</p>
           <p>On this view tornadoes jump in the early 1990s and never come back down, and named storms pile up after 2000. This is the picture Side A shares.</p>
         </div>
+        <!-- Step 2 is split over several cards so each fits on screen; they all keep the chart at step 2. -->
         <div class="step" data-step="2">
           <p class="step-kicker">Step 2 · Remove record-keeping bias</p>
-          <p>Now take out what changed in the <em>counting</em>, not the weather.</p>
-          <p><b>Tornadoes:</b> Doppler radar arrived in the early 1990s and started catching weak EF0 tornadoes that used to go unseen, so we keep EF1 and stronger.</p>
-          <p><b>Hurricanes:</b> satellites now spot short-lived weak storms far out at sea, so we keep hurricanes only.</p>
-          <p><b>Heat waves</b> come from consistent EPA station records and need no cleanup.</p>
-          <p>Grey ghosts are the raw counts; the coloured bars are what's left.</p>
+          <p>Some of the rise in the raw counts comes from how we count, not from the weather. Over the decades, new radar, new satellites and more people reporting storms have caught weak, short events that used to go unseen.</p>
+          <p>To compare decades fairly, we keep only the events NOAA's own records say would have been noticed either way. We don't estimate or edit anything: the ratings below come straight from the original datasets. We only choose which categories to keep.</p>
+        </div>
+        <div class="step" data-step="2">
+          <p class="step-kicker">Tornadoes</p>
+          <p>NOAA rates every tornado in its database (F-scale, then the Enhanced Fujita scale from 2007). We keep EF1 and stronger.</p>
+          <p>NOAA's own analysis finds that removing the weakest (EF0) tornadoes nearly erases the long-term rise, because reporting practices, population, public awareness and the Doppler radar network (installed 1992–1997) all made weak tornadoes easier to spot. NOAA also cautions that this does not rule out some real change from climate.</p>
+        </div>
+        <div class="step" data-step="2">
+          <p class="step-kicker">Atlantic storms</p>
+          <p>The National Hurricane Center records every storm's wind speed every six hours. Following Landsea et al. (2010), we drop storms that stayed at tropical-storm strength for two days or less.</p>
+          <p>Those researchers found that almost all of the long-term rise in recorded storms comes from these short-lived storms, which modern observing tools can now detect. What's left still rises since the 1980s, and NOAA scientists link that recent rise mainly to cleaner air (fewer aerosols) and natural cycles, not to better counting.</p>
+        </div>
+        <div class="step" data-step="2">
+          <p class="step-kicker">Heat waves</p>
+          <p>We don't filter anything. EPA measures heat waves at one long-running weather station (mostly at airports) in each of 50 large metro areas. EPA notes that some of the increase may come from cities growing around those stations, and it doesn't adjust for that.</p>
+        </div>
+        <div class="step" data-step="2">
+          <p>Grey bars show every event in the original record. Coloured bars show only the events that can be compared fairly across decades. The grey gap above each coloured bar is what we set aside, and why is explained above.</p>
         </div>
       </div>
     </section>
@@ -58,16 +73,69 @@
         </div>
         <div class="step" data-step="2">
           <p class="step-kicker">Step 2 · Remove record-keeping bias</p>
-          <p>Clean the counts and the tornado rise mostly disappears: EF1+ tornadoes in the 2010s are just 9% above the 1960s. Hurricanes are up 14%.</p>
-          <p>Heat waves don't move. They were never inflated by better detection.</p>
+          <p>Keep only the comparable events and the tornado rise mostly disappears: EF1+ tornadoes in the 2010s are 9% above the 1960s, against 77% for all tornadoes.</p>
+          <p>Atlantic storms lasting more than two days are up 29%, against 35% for all named storms. Short-lived storms explain part of the raw rise, but not all of it.</p>
+          <p>Heat waves aren't filtered, so their bars stay where they were: +175%.</p>
         </div>
         <div class="step" data-step="3">
           <p class="step-kicker">Step 3 · Verdict</p>
           <p>Judged on the 2010s, the last full decade, with anything within ±25% counted as roughly flat:</p>
-          <p><b>Heat waves are rising.</b> Tornadoes and Atlantic hurricanes are roughly flat.</p>
-          <p class="step-note">One caution: the 2020s (dashed) are only partly in. There, cleaned tornadoes are +33% and hurricanes +40%. Too early to call, but worth watching.</p>
+          <p><b>Heat waves and Atlantic storms are rising. Tornadoes are roughly flat.</b></p>
+          <p class="step-note">"Rising" says what the records show, not why. For Atlantic storms, NOAA scientists link the recent rise mainly to cleaner air and natural cycles. For tornadoes, NOAA cautions that a flat EF1+ count doesn't rule out some real change from climate.</p>
+          <p class="step-note">The 2020s (dashed) are only partly in. There, EF1+ tornadoes are +33% and longer-lived storms +54%. Too early to call, but worth watching.</p>
         </div>
       </div>
+    </section>
+
+    <section id="methods" class="methods">
+      <h2>Methods &amp; sources</h2>
+
+      <h3>How the verdict works</h3>
+      <p>"Rising" means the 2010s average is more than 25% above the 1960s; "Roughly flat" means within ±25%. This threshold is our own choice for readability, not a scientific test. The 2020s bars are a partial decade (heat through 2023; storms and tornadoes through 2025) and don't decide the verdict.</p>
+
+      <h3>What we filter, and the limits of each filter</h3>
+      <p>Every filter keeps or drops events using a label that is already in the original dataset. We don't estimate or edit any values.</p>
+
+      <h4>Tornadoes (NOAA Storm Prediction Center)</h4>
+      <ul>
+        <li><b>Removed:</b> EF0 tornadoes, and tornadoes with no rating. We keep rows where the <code>mag</code> column (NOAA's F/EF rating; −9 = unknown) is 1 or higher.</li>
+        <li><b>Counted once:</b> tornadoes that cross state lines have extra rows for each state segment. We keep only <code>sg = 1</code>, the row for the whole tornado.</li>
+        <li><b>Why:</b> NOAA's State of the Science fact sheet says the tornado database was never designed as a consistent long-term record. It changed over time with population, public awareness, reporting practices, Doppler radar and NWS guidelines, and removing F/EF0 tornadoes nearly eliminates the annual frequency trend. The Doppler (WSR-88D / NEXRAD) network was installed from 1992 and completed by 1997.</li>
+        <li><b>Limits:</b> NOAA cautions that this does not rule out part of the trend being due to climate change or variability. F1 tornadoes were also underreported before 1972, so our 1960s baseline may undercount EF1+, which would make later increases look slightly <em>larger</em>. NOAA SPC researchers (Edwards et al.) document smaller increases in EF1+ than EF0 over the EF era, so the filter shrinks the bias but doesn't remove it. Unrated tornadoes (about 200 a year in the 2020s) are left out of the EF1+ count.</li>
+      </ul>
+
+      <h4>Atlantic storms (NOAA National Hurricane Center, HURDAT2)</h4>
+      <ul>
+        <li><b>Raw count:</b> named storms, meaning storms that reached tropical storm (TS), hurricane (HU) or subtropical storm (SS) status in NHC's records.</li>
+        <li><b>Removed:</b> named storms that lasted two days or less at tropical-storm strength. We count the regular 6-hourly readings (00, 06, 12, 18 UTC) where the status is TS, HU or SS and the wind is 34 knots or more. A storm with more than 8 such readings (more than 2 days) is kept.</li>
+        <li><b>Why:</b> Landsea, Vecchi, Bengtsson &amp; Knutson (2010) found that storms lasting 2 days or less rose dramatically in the record while medium-to-long-lived storms rose little, if at all. They attribute the rise in short storms most plausibly to better observations. The authors call the 2-day cutoff "somewhat arbitrary", but their results hold across other cutoffs. Our code follows their method; it doesn't reproduce it exactly, because they used an earlier version of HURDAT.</li>
+        <li><b>Limits:</b> NOAA GFDL attributes the more recent increase in Atlantic activity mainly to reduced aerosol pollution and volcanic effects, plus natural variability, so the recent rise is not just a counting artifact. Geostationary satellite imagery began in 1966, so 1960–65 in our baseline is still pre-satellite and may be slightly undercounted. Published adjustments for missed storms are estimates with uncertainty.</li>
+      </ul>
+
+      <h4>Heat waves (EPA Climate Change Indicators)</h4>
+      <ul>
+        <li><b>Removed:</b> nothing.</li>
+        <li><b>What it measures:</b> a heat wave is 2 or more consecutive days when the daily minimum apparent temperature (temperature plus humidity) exceeds the 85th percentile of that city's July–August values for 1981–2010. EPA uses one long-term station per metro area, generally at an airport, in 50 of the most populous US metro areas, starting in 1961. EPA publishes these as averages by decade, so there are no yearly counts.</li>
+        <li><b>Limits (as EPA lists them):</b> urban growth since 1961 may account for part of the increase, and EPA makes no adjustment for it. Some stations were relocated between 1961 and 2023. Some large metro areas lacked data and are excluded (New York City, Houston, Minneapolis–St. Paul, Denver). Coverage is sparse in less densely populated areas, averages are not population-weighted, and all stations are at airports.</li>
+      </ul>
+
+      <h3>Sources</h3>
+      <h4>Data</h4>
+      <ul class="sources">
+        <li>EPA. Climate Change Indicators: Heat Waves (Figure 1). <a href="https://www.epa.gov/climate-indicators/climate-change-indicators-heat-waves">epa.gov</a>; <a href="https://www.epa.gov/climate-indicators/downloads-indicators-technical-documentation">technical documentation</a>.</li>
+        <li>NOAA Storm Prediction Center. Severe Weather Database (tornadoes). <a href="https://www.spc.noaa.gov/wcm/#data">spc.noaa.gov</a>; <a href="https://www.spc.noaa.gov/wcm/data/SPC_severe_database_description.pdf">format specification</a>.</li>
+        <li>NOAA National Hurricane Center. HURDAT2 Atlantic best-track database. <a href="https://www.nhc.noaa.gov/data/#hurdat">nhc.noaa.gov</a>; <a href="https://www.aoml.noaa.gov/hrd/hurdat/hurdat2-format.pdf">format description</a>.</li>
+      </ul>
+      <h4>Methods</h4>
+      <ul class="sources">
+        <li>NOAA Science Council (2023). <a href="https://sciencecouncil.noaa.gov/wp-content/uploads/2025/03/SoS_Tornado_and_Climate_Change_Sept_2023.pdf">State of the Science Fact Sheet: Tornadoes, Climate Variability, and Climate Change</a>.</li>
+        <li>NOAA. <a href="https://www.noaa.gov/noaa-timeline-1990s">NOAA in the 1990s</a> (NEXRAD installation 1992–1997).</li>
+        <li>Edwards, R. et al. <a href="https://www.spc.noaa.gov/publications/edwards/f-ef.pdf">F/EF-scale tornado data study</a>, NOAA SPC.</li>
+        <li>Ohio State University. <a href="https://ohio-severe-weather-dashboard.byrd.osu.edu/tornadoTrends">Ohio Severe Weather Dashboard: Tornado Trends</a> (F1 underreporting before 1972).</li>
+        <li>Landsea, C.W., Vecchi, G.A., Bengtsson, L., Knutson, T.R. (2010). Impact of Duration Thresholds on Atlantic Tropical Cyclone Counts. <i>Journal of Climate</i> 23(10), 2508–2519. <a href="https://doi.org/10.1175/2009JCLI3034.1">doi:10.1175/2009JCLI3034.1</a> (<a href="https://www.nhc.noaa.gov/pdf/landsea-et-al-jclim2010.pdf">free PDF</a>).</li>
+        <li>Vecchi, G.A., Knutson, T.R. (2011). Estimating Annual Numbers of Atlantic Hurricanes Missing from the HURDAT Database (1878–1965) Using Ship Track Density. <i>Journal of Climate</i> 24(6). <a href="https://doi.org/10.1175/2010JCLI3810.1">doi:10.1175/2010JCLI3810.1</a>.</li>
+        <li>NOAA GFDL. <a href="https://www.gfdl.noaa.gov/global-warming-and-hurricanes/">Global Warming and Hurricanes</a>.</li>
+      </ul>
     </section>
   </main>
 

@@ -26,7 +26,8 @@ async function loadHeat() {
 
 // HURDAT2 is not a normal CSV: a header line per storm ("AL011851, UNNAMED, 14,")
 // followed by one line per 6-hour reading. Column 3 is the status (TS, HU, ...).
-// We keep one object per storm and note the strongest status it reached.
+// We keep one object per storm, note the strongest status it reached, and how long it
+// stayed at tropical-storm strength.
 async function loadStorms() {
   const text = await d3.text("data/hurricanesq1.csv");
   const out = [];
@@ -35,12 +36,18 @@ async function loadStorms() {
     if (!line.trim()) continue;
     const p = line.split(",").map((s) => s.trim());
     if (/^[A-Z]{2}\d{6}$/.test(p[0])) {
-      current = { id: p[0], name: p[1], year: +p[0].slice(4), namedStorm: false, hurricane: false };
+      current = { id: p[0], name: p[1], year: +p[0].slice(4), namedStorm: false, hurricane: false, tsPeriods: 0 };
       out.push(current);
       continue;
     }
-    if (["TS", "HU", "SS"].includes(p[3])) current.namedStorm = true; // tropical/subtropical storm or stronger
-    if (p[3] === "HU") current.hurricane = true;
+    const time = p[1], status = p[3], wind = +p[6];
+    if (["TS", "HU", "SS"].includes(status)) current.namedStorm = true; // tropical/subtropical storm or stronger
+    if (status === "HU") current.hurricane = true;
+    // Duration at tropical-storm strength (Landsea et al. 2010): count the regular 6-hourly
+    // readings (skipping extra landfall/peak points) where the storm is TS/HU/SS with winds >= 34 kt.
+    if (["TS", "HU", "SS"].includes(status) && wind >= 34 && ["0000", "0600", "1200", "1800"].includes(time)) {
+      current.tsPeriods++;
+    }
   }
   return out;
 }
@@ -53,6 +60,10 @@ async function loadTornadoes() {
 }
 
 // ---- Helpers ----
+
+// "Long-lived" storm, following Landsea et al. (2010): more than 2 days (8 six-hour periods)
+// at tropical-storm strength or stronger.
+export const longLived = (d) => d.namedStorm && d.tsPeriods > 8;
 
 export function decadeOf(year) {
   return `${Math.floor(year / 10) * 10}s`;
@@ -95,7 +106,7 @@ export async function loadAll() {
       color: "#d6604d",
       raw: heatRate,
       clean: heatRate,
-      cleanNote: "No cleanup needed: EPA uses consistent station records"
+      cleanNote: "Nothing filtered. EPA notes part of the rise may come from cities growing around its stations"
     },
     {
       key: "tornado",
@@ -104,16 +115,16 @@ export async function loadAll() {
       color: "#5e7fa8",
       raw: decadeRate(tornadoes, (d) => d.yr),
       clean: decadeRate(tornadoes, (d) => d.yr, (d) => d.mag >= 1),
-      cleanNote: "EF1+ only: radar and storm spotters now catch far more weak EF0s"
+      cleanNote: "EF1 and stronger only, using NOAA's own rating in the file"
     },
     {
       key: "hurricane",
-      label: "Atlantic hurricanes",
-      unit: "storms per year (HURDAT2)",
+      label: "Atlantic storms",
+      unit: "named storms per year (HURDAT2)",
       color: "#3f9c8f",
       raw: decadeRate(storms, (d) => d.year, (d) => d.namedStorm),
-      clean: decadeRate(storms, (d) => d.year, (d) => d.hurricane),
-      cleanNote: "Hurricanes only: satellites now spot short-lived weak storms at sea"
+      clean: decadeRate(storms, (d) => d.year, longLived),
+      cleanNote: "Storms lasting more than 2 days (Landsea et al. 2010 method)"
     }
   ].map((s) => {
     const pct = (m, dec) => (m.get(dec) / m.get(config.base) - 1) * 100;
@@ -164,9 +175,9 @@ export async function loadAll() {
     yearly("tornado", "tornadoes per year (SPC)",
       yearlyCounts(tornadoes, (d) => d.yr),
       yearlyCounts(tornadoes, (d) => d.yr, (d) => d.mag >= 1)),
-    yearly("hurricane", "storms per year (HURDAT2)",
+    yearly("hurricane", "named storms per year (HURDAT2)",
       yearlyCounts(storms, (d) => d.year, (d) => d.namedStorm),
-      yearlyCounts(storms, (d) => d.year, (d) => d.hurricane))
+      yearlyCounts(storms, (d) => d.year, longLived))
   ];
 
   // Shared y-scale for the % chart: same scale on every row makes the shapes comparable.

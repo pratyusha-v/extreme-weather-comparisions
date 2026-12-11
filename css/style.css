@@ -137,3 +137,13 @@ figcaption {
   .chip { animation: none; }
   .step { transition: none; }
 }
+
+/* ---- Methods & sources ---- */
+.methods { max-width: 760px; margin-top: 80px; border-top: 1px solid #ddd; padding-top: 8px; }
+.methods h3 { font-size: 1.1rem; margin: 28px 0 6px; }
+.methods h4 { font-size: 0.95rem; margin: 20px 0 4px; }
+.methods p, .methods li { font-size: 14px; color: #444; }
+.methods ul { padding-left: 20px; margin: 4px 0; }
+.methods li { margin-bottom: 6px; }
+.methods code { font-size: 12px; background: #f3f3f3; padding: 1px 4px; border-radius: 3px; }
+.sources a { color: #2c5d8f; }

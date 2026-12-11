@@ -158,9 +158,10 @@ export function pctChart(series, yDomain, { step, width }) {
     ${scoreboard}
     <figcaption>
       Bars show average events per year in each decade, as % change from the ${config.base}.
-      Verdict uses the ${config.verdictDecade} (last full decade); ±${config.threshold}% counts as roughly flat.
+      Verdict uses the ${config.verdictDecade} (last full decade); ±${config.threshold}% counts as roughly flat
+      (our own threshold for readability, not a scientific test).
       ${config.partialDecade} (dashed) is partial: heat through 2023, storms and tornadoes through 2025.
-      Sources: EPA Climate Change Indicators (heat waves), NOAA HURDAT2 (Atlantic storms), NOAA SPC (tornadoes).
+      Sources: EPA Climate Change Indicators (heat waves), NOAA HURDAT2 (Atlantic storms), NOAA SPC (tornadoes); see Methods &amp; sources below.
     </figcaption>
   </figure>`;
 }
