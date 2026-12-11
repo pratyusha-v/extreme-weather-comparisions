@@ -147,3 +147,36 @@ figcaption {
 .methods li { margin-bottom: 6px; }
 .methods code { font-size: 12px; background: #f3f3f3; padding: 1px 4px; border-radius: 3px; }
 .sources a { color: #2c5d8f; }
+
+/* ---- Intro & conclusion ---- */
+.prose { max-width: 760px; }
+.prose p, .prose li { font-size: 16px; color: #333; }
+.intro .lede { margin: 6px 0 18px; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 20px; }
+.side { border-radius: 8px; padding: 14px 16px; background: #f6f6f6; border-top: 4px solid #888; }
+.side-a { border-top-color: #c0504d; }
+.side-b { border-top-color: #5e7fa8; }
+.side p { margin: 0; }
+.side-tag {
+  font-size: 12px !important; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: #777 !important; margin-bottom: 4px !important;
+}
+.test-steps li, .checklist li { margin-bottom: 6px; }
+
+.conclusion { margin-top: 80px; }
+.conclusion h3 { font-size: 1.15rem; margin: 32px 0 6px; }
+.verdicts { display: grid; gap: 14px; margin-top: 16px; }
+.verdict-card { border-left: 5px solid var(--c); background: #fafafa; padding: 12px 18px; border-radius: 0 8px 8px 0; }
+.verdict-card h3 { margin: 0 0 6px; font-size: 1.05rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.verdict-card p { margin: 0 0 8px; font-size: 15px; }
+.verdict-card p:last-child { margin-bottom: 0; }
+.verdict-card.pending { color: #999; }
+.verdict-card.pending p { color: #999; }
+.verdict-tag { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c); }
+.verdict-card.pending .verdict-tag { color: #999; }
+.caveat { color: #555 !important; font-size: 14px !important; }
+.takeaway { font-size: 18px !important; line-height: 1.55; border-left: 3px solid #222; padding-left: 14px; }
+
+@media (max-width: 640px) {
+  .sides { grid-template-columns: 1fr; }
+}
