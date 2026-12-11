@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is it happening more often?</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Is it happening more often?</h1>
+      <p class="lede">Four disasters, one question. First the raw yearly counts, then each decade compared with the 1960s.</p>
+    </header>
+
+    <fieldset class="steps">
+      <legend>Step</legend>
+      <label><input type="radio" name="step" value="1" checked> 1 · Raw counts</label>
+      <label><input type="radio" name="step" value="2"> 2 · Remove record-keeping bias</label>
+      <label><input type="radio" name="step" value="3"> 3 · Verdict</label>
+    </fieldset>
+
+    <section>
+      <h2>How many, year by year?</h2>
+      <p>Actual counts per year, 1900–2025. Bars are shaded in decade sets to match the % chart below; the dark line across each decade is that decade's average.</p>
+      <div id="count-chart" class="chart-container"><p class="loading">Loading data (the tornado file is about 9&nbsp;MB)…</p></div>
+    </section>
+
+    <section>
+      <h2>Compared with the 1960s</h2>
+      <p>Each bar is the decade's average per year, as a % change from the 1960s. Every row shares one scale, so the shapes can be compared directly.</p>
+      <div id="pct-chart" class="chart-container"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
