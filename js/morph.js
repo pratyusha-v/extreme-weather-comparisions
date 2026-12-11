@@ -81,7 +81,9 @@ function morphNode(a, b, ends) {
     // different number of children (e.g. a different set of % labels): cross-fade the group
     return crossfade(a, b, ends);
   }
-  for (let i = 0; i < a.children.length; i++) morphNode(a.children[i], b.children[i], ends);
+  // snapshot first: a cross-fade inserts a clone into `a`, which would shift a live list
+  const ac = [...a.children], bc = [...b.children];
+  for (let i = 0; i < ac.length; i++) morphNode(ac[i], bc[i], ends);
 }
 
 function alignChildren(a, b, ends) {
