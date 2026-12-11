@@ -16,7 +16,7 @@ body {
 }
 
 main {
-  max-width: 1040px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 40px 24px 80px;
 }
@@ -26,19 +26,7 @@ h2 { font-size: 1.4rem; margin: 48px 0 6px; }
 .lede { font-size: 1.1rem; color: #444; margin: 0; }
 section > p { max-width: 680px; color: #444; }
 
-.steps {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 10px 16px;
-  margin: 28px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-}
-.steps legend { font-weight: 600; padding: 0 6px; }
-.steps label { cursor: pointer; }
-
-.chart-container { width: 100%; }
+.chart-container { width: 100%; overflow-x: auto; }
 .loading { color: var(--muted); font-style: italic; }
 
 .chart { margin: 0; }
@@ -78,4 +66,74 @@ figcaption {
   color: #888;
   margin-top: 10px;
   max-width: 760px;
+}
+
+@keyframes chip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.chip { animation: chip-in 0.4s ease-out both; }
+
+/* ---- Scrollytelling ---- */
+.scrolly {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 40px;
+  margin-top: 24px;
+}
+.scrolly-graphic {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: max(16px, calc(50vh - 290px));
+  align-self: start;
+}
+.scrolly-steps {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 30vh 0 45vh;
+}
+.step {
+  margin-bottom: 70vh;
+  padding: 16px 18px;
+  border-left: 3px solid #ddd;
+  background: #fff;
+  opacity: 0.35;
+  transition: opacity 0.3s, border-color 0.3s;
+}
+.step:last-child { margin-bottom: 0; }
+.step.is-active { opacity: 1; border-left-color: #222; }
+.step p { margin: 0 0 10px; font-size: 15px; }
+.step p:last-child { margin-bottom: 0; }
+.step-kicker {
+  font-size: 12px !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.step-note { font-size: 13px !important; color: #555; }
+
+/* Narrow screens: chart pinned at the top, step cards scroll over the space below it */
+@media (max-width: 900px) {
+  .scrolly { display: block; }
+  .scrolly-graphic {
+    top: 0;
+    background: #fff;
+    z-index: 0;
+    padding-top: 8px;
+  }
+  .scrolly-steps { position: relative; z-index: 1; padding: 10vh 0 40vh; }
+  .step {
+    opacity: 1;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    border-left-color: #222;
+    max-width: 520px;
+    margin: 0 auto 80vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip { animation: none; }
+  .step { transition: none; }
 }

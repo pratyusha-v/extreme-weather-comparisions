@@ -13,23 +13,61 @@
       <p class="lede">Four disasters, one question. First the raw yearly counts, then each decade compared with the 1960s.</p>
     </header>
 
-    <fieldset class="steps">
-      <legend>Step</legend>
-      <label><input type="radio" name="step" value="1" checked> 1 · Raw counts</label>
-      <label><input type="radio" name="step" value="2"> 2 · Remove record-keeping bias</label>
-      <label><input type="radio" name="step" value="3"> 3 · Verdict</label>
-    </fieldset>
+    <!-- Each .scrolly section: the chart stays pinned while the .step cards scroll past.
+         When a card reaches the middle of the screen, main.js calls setStep(chart, data-step). -->
 
     <section>
       <h2>How many, year by year?</h2>
       <p>Actual counts per year, 1900–2025. Bars are shaded in decade sets to match the % chart below; the dark line across each decade is that decade's average.</p>
-      <div id="count-chart" class="chart-container"><p class="loading">Loading data (the tornado file is about 9&nbsp;MB)…</p></div>
+    </section>
+
+    <section class="scrolly" data-chart="count">
+      <div class="scrolly-graphic">
+        <div id="count-chart" class="chart-container"><p class="loading">Loading data (the tornado file is about 9&nbsp;MB)…</p></div>
+      </div>
+      <div class="scrolly-steps">
+        <div class="step" data-step="1">
+          <p class="step-kicker">Step 1 · Raw counts</p>
+          <p>Start with what a headline would count: every tornado on record, every named Atlantic storm, every heat wave.</p>
+          <p>On this view tornadoes jump in the early 1990s and never come back down, and named storms pile up after 2000. This is the picture Side A shares.</p>
+        </div>
+        <div class="step" data-step="2">
+          <p class="step-kicker">Step 2 · Remove record-keeping bias</p>
+          <p>Now take out what changed in the <em>counting</em>, not the weather.</p>
+          <p><b>Tornadoes:</b> Doppler radar arrived in the early 1990s and started catching weak EF0 tornadoes that used to go unseen, so we keep EF1 and stronger.</p>
+          <p><b>Hurricanes:</b> satellites now spot short-lived weak storms far out at sea, so we keep hurricanes only.</p>
+          <p><b>Heat waves</b> come from consistent EPA station records and need no cleanup.</p>
+          <p>Grey ghosts are the raw counts; the coloured bars are what's left.</p>
+        </div>
+      </div>
     </section>
 
     <section>
       <h2>Compared with the 1960s</h2>
       <p>Each bar is the decade's average per year, as a % change from the 1960s. Every row shares one scale, so the shapes can be compared directly.</p>
-      <div id="pct-chart" class="chart-container"></div>
+    </section>
+
+    <section class="scrolly" data-chart="pct">
+      <div class="scrolly-graphic">
+        <div id="pct-chart" class="chart-container"></div>
+      </div>
+      <div class="scrolly-steps">
+        <div class="step" data-step="1">
+          <p class="step-kicker">Step 1 · Raw counts</p>
+          <p>Average each decade and compare it with the 1960s. Counted raw, everything looks like it's rising: tornadoes are up 77% in the 2010s, named storms 35%, heat waves 175%.</p>
+        </div>
+        <div class="step" data-step="2">
+          <p class="step-kicker">Step 2 · Remove record-keeping bias</p>
+          <p>Clean the counts and the tornado rise mostly disappears: EF1+ tornadoes in the 2010s are just 9% above the 1960s. Hurricanes are up 14%.</p>
+          <p>Heat waves don't move. They were never inflated by better detection.</p>
+        </div>
+        <div class="step" data-step="3">
+          <p class="step-kicker">Step 3 · Verdict</p>
+          <p>Judged on the 2010s, the last full decade, with anything within ±25% counted as roughly flat:</p>
+          <p><b>Heat waves are rising.</b> Tornadoes and Atlantic hurricanes are roughly flat.</p>
+          <p class="step-note">One caution: the 2020s (dashed) are only partly in. There, cleaned tornadoes are +33% and hurricanes +40%. Too early to call, but worth watching.</p>
+        </div>
+      </div>
     </section>
   </main>
 

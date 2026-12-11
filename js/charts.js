@@ -47,17 +47,19 @@ function countRow(s, { showX, step, chartWidth }) {
       // raw bars: decade-shaded at step 1, grey ghost after
       Plot.rectY(recorded, {
         x1: "x1", x2: "x2", y: "raw", insetLeft: inset, insetRight: inset,
-        fill: step === 1 ? (d) => shades[d.shade] : "#cfcfcf",
-        title: (d) => `${s.kind === "decade" ? d.decade : d.year}: ${d3.format(",.1~f")(d.raw)}`,
-        tip: step === 1
+        fill: step === 1 ? (d) => shades[d.shade] : "#cfcfcf"
       }),
-      // cleaned bars from step 2
-      step >= 2 ? Plot.rectY(recorded, {
-        x1: "x1", x2: "x2", y: "clean", insetLeft: inset, insetRight: inset,
+      // front bars: at step 1 they sit exactly on the raw bars; from step 2 they show the cleaned count.
+      // Drawing them at every step keeps the SVG structure the same, so the step change can animate
+      // the bars shrinking into place (see morph.js).
+      Plot.rectY(recorded, {
+        x1: "x1", x2: "x2", y: v, insetLeft: inset, insetRight: inset,
         fill: (d) => shades[d.shade],
-        title: (d) => `${s.kind === "decade" ? d.decade : d.year}: ${d3.format(",.1~f")(d.clean)} (was ${d3.format(",.1~f")(d.raw)})`,
+        title: step === 1
+          ? (d) => `${s.kind === "decade" ? d.decade : d.year}: ${d3.format(",.1~f")(d.raw)}`
+          : (d) => `${s.kind === "decade" ? d.decade : d.year}: ${d3.format(",.1~f")(d.clean)} (was ${d3.format(",.1~f")(d.raw)})`,
         tip: true
-      }) : null,
+      }),
 
       // decade-average line across each decade
       Plot.ruleY(decadeAvg, { y: "avg", x1: "x1", x2: "x2", stroke: "#222", strokeWidth: 1.5 }),
@@ -89,8 +91,9 @@ function rowChart(s, { showX, step, chartWidth, yDomain }) {
         fill: step === 1 ? s.color : "#bdbdbd",
         fillOpacity: step === 1 ? 1 : 0.45
       }),
-      // cleaned bars appear from step 2
-      step >= 2 ? Plot.barY(s.bars, { x: "decade", y: "clean", fill: s.color }) : null,
+      // front bars: on top of the raw bars at step 1, the cleaned value from step 2
+      // (always drawn so the step change can animate; see morph.js)
+      Plot.barY(s.bars, { x: "decade", y: v, fill: s.color }),
       // dashed outline marks the partial decade
       Plot.barY(s.bars.filter((d) => d.partial), {
         x: "decade", y: v, fill: "none", stroke: "white", strokeDasharray: "3,3"
