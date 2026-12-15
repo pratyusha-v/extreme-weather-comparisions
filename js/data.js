@@ -14,6 +14,11 @@ export const yearRange = { start: 1900, end: 2025 };
 
 // ---- Loaders ----
 
+// The two big files are used by Q1 and Q3, so each is downloaded once and shared.
+const once = (load) => { let p; return () => (p ??= load()); };
+export const tornadoRows = once(() => d3.csv("data/tornadosq1.csv", d3.autoType));
+export const hurricaneText = once(() => d3.text("data/hurricanesq1.csv"));
+
 // The file has 6 lines of notes above the real header, so skip to the "Decade" line.
 async function loadHeat() {
   const text = await d3.text("data/heatq1.csv");
@@ -29,7 +34,7 @@ async function loadHeat() {
 // We keep one object per storm, note the strongest status it reached, and how long it
 // stayed at tropical-storm strength.
 async function loadStorms() {
-  const text = await d3.text("data/hurricanesq1.csv");
+  const text = await hurricaneText();
   const out = [];
   let current = null;
   for (const line of text.split(/\r?\n/)) {
@@ -55,7 +60,7 @@ async function loadStorms() {
 // sg === 1 keeps one row per tornado (multi-state tornadoes also have extra state-segment rows).
 // mag: 0–5 = EF rating, -9 = unrated.
 async function loadTornadoes() {
-  const rows = await d3.csv("data/tornadosq1.csv", d3.autoType);
+  const rows = await tornadoRows();
   return rows.filter((d) => d.sg === 1);
 }
 

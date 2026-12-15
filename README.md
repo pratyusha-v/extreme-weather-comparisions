@@ -13,7 +13,8 @@ js/data.js        loaders + decadeRate, yearlyCounts, series, countSeries
 js/charts.js      countRow, rowChart, countChart, pctChart builders
 js/main.js        loads data once, tracks step, render(step) redraws
 data/             heatq1.csv (EPA), hurricanesq1.csv (NOAA HURDAT2), tornadosq1.csv (NOAA SPC),
-                  wildfireq1.csv (NIFC), attribution_studiesq4.csv (Carbon Brief)
+                  wildfireq1.csv (NIFC), heatq3.csv (EPA), wildfireq3.csv (HSUS + NIFC),
+                  attribution_studiesq4.csv (Carbon Brief)
 ```
 
 ## Run locally

@@ -272,3 +272,7 @@ rect.study.pinned { stroke: #111; stroke-width: 2.5; }
 }
 /* the Q4 graphic is taller than Q1's, so pin it closer to the top */
 .scrolly-q4 .scrolly-graphic { top: 12px; }
+
+/* ---- Q3 ---- */
+.chart-note { font-size: 12px; color: #666; margin: 8px 0 0; max-width: 680px; }
+.step-long { margin-bottom: 120vh; }
