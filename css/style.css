@@ -442,8 +442,9 @@ details.fold[open] { padding-bottom: 20px; }
   .next-part { flex-wrap: wrap; gap: 2px 10px; }
   .next-label { width: 100%; text-align: center; font-size: 13px; }
   .next-title { font-size: 1.15rem; }
-  .back-to-top { right: 16px; bottom: 16px; }
-  .back-to-reading { left: 16px; bottom: 16px; transform: none; }
+  /* high enough to clear the next-part strip */
+  .back-to-top { right: 16px; bottom: 104px; }
+  .back-to-reading { left: 16px; bottom: 104px; transform: none; }
   .sides { row-gap: 0; }
   .page-sides .side { padding: 5vh var(--edge); }
   .page-sides .side-a { padding-top: calc(var(--nav) + 4vh); }
