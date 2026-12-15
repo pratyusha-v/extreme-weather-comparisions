@@ -54,8 +54,8 @@ function verdictFor(row, unit, deathsRank) {
   }
   if (first === 0) return "Too little damage to compare";
   const ratio = last / first;
-  if (ratio >= 1.25) return `Still rising after adjustments (×${ratio.toFixed(1)})`;
-  if (ratio <= 0.8) return "Falling after adjustments";
+  if (ratio >= 1.25) return `Still higher than the 2000s (×${ratio.toFixed(1)})`;
+  if (ratio <= 0.8) return "Lower than the 2000s";
   return "No clear rise after adjustments";
 }
 
