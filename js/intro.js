@@ -16,6 +16,7 @@ const MUTED = "#6b6b6b";
 const BLANK = "#eceae6";
 const COLORS = { heat: "#d6604d", wildfire: "#c08a2b", tornado: "#5e7fa8", hurricane: "#3f9c8f", wind: "#7b6a9c" };
 const KINDS = 10;                     // kinds of extreme weather counted in mapintro.csv
+const SHIFT = 0.1;                   // hero: how far right the map sits, as a share of its width
 const TILT = { x: 58, z: -24 };      // hero tilt in degrees; 0 = flat
 
 // What each step shows. fill: how states are coloured; layers: which marks are on.
@@ -23,7 +24,7 @@ const STEPS = [
   { fill: "types", faint: true, layers: ["tornado", "hurricane"], key: "" },                       // 0 hero
   { fill: "types", layers: [], key: "How many of the ten kinds each state had, 2016–2025" }, // 1
   { fill: "blank", layers: ["tornado"], key: "Strong tornadoes (EF1+), 2016–2025" },               // 2
-  { fill: "blank", layers: ["hurricane"], key: "Hurricanes that hit the US, 2016–2025" },          // 3
+  { fill: "blank", layers: ["hurricane", "pacific"], key: "Hurricanes that reached the US, 2016–2025" },          // 3
   { fill: "wind", layers: [], key: "Hurricane-force winds without a hurricane, 2016–2025" }, // 4
   { fill: "heat", layers: [], key: "Heat reports to NOAA, 2016–2025" },                            // 5
   { fill: "wildfire", layers: [], key: "Wildfire reports to NOAA, 2016–2025" },                    // 6
@@ -33,11 +34,15 @@ const STEPS = [
 // ---------- data ----------
 
 export async function loadIntro(base = "data/") {
-  const [atlas, states] = await Promise.all([d3.json(ATLAS), d3.csv(base + "mapintro.csv", d3.autoType)]);
+  const [atlas, states, pacific] = await Promise.all([d3.json(ATLAS),
+    d3.csv(base + "mapintro.csv", d3.autoType), d3.csv(base + "pacificintro.csv", d3.autoType)]);
   return {
     shapes: topojson.feature(atlas, atlas.objects.states).features,
     border: topojson.mesh(atlas, atlas.objects.states, (a, b) => a !== b),
     byFips: new Map(states.map((d) => [String(d.fips).padStart(2, "0"), d])),
+    // Pacific hurricanes that NOAA's reports link to effects in the US (see scripts/prep_q2.py)
+    pacific: d3.groups(pacific, (d) => d.id).map(([id, rows]) =>
+      ({ id, name: rows[0].name, points: rows.map((d) => [d.lon, d.lat]) })),
     tornadoes: [],     // filled by addStorms()
     hurricanes: []
   };
@@ -173,7 +178,8 @@ function drawIntro(stage, data, width) {
 
   const layers = {
     tornado: svg.append("g").attr("class", "intro-tornado"),
-    hurricane: svg.append("g").attr("class", "intro-hurricane")
+    hurricane: svg.append("g").attr("class", "intro-hurricane"),
+    pacific: svg.append("g").attr("class", "intro-pacific")
   };
   const pts = data.tornadoes.map((d) => projection(d)).filter(Boolean);
   // thousands of dots, drawn as a few paths so the tilt stays smooth
@@ -181,11 +187,40 @@ function drawIntro(stage, data, width) {
     .attr("d", (k) => pts.filter((_, i) => i % 8 === k).map((d) => `M${d[0].toFixed(1)},${d[1].toFixed(1)}h0`).join(""))
     .attr("stroke", COLORS.tornado).attr("stroke-width", 3.2).attr("stroke-linecap", "round")
     .attr("stroke-opacity", 0.55);
-  layers.hurricane.selectAll("path").data(data.hurricanes).join("path")
-    .attr("d", (d) => geo({ type: "LineString", coordinates: d.points }))
-    .attr("fill", "none").attr("stroke", COLORS.hurricane).attr("stroke-width", 1.6)
-    .attr("stroke-opacity", 0.75).attr("stroke-linecap", "round")
-    .append("title").text((d) => `${d.name[0]}${d.name.slice(1).toLowerCase()} (${d.id.slice(4)})`);
+  const titled = (d) => `${d.name[0]}${d.name.slice(1).toLowerCase()} (${d.id.slice(4)})`;
+  function tracks(g, storms) {
+    const lines = g.selectAll("path").data(storms).join("path")
+      .attr("d", (d) => geo({ type: "LineString", coordinates: d.points }))
+      .attr("fill", "none").attr("stroke", COLORS.hurricane).attr("stroke-width", 1.6)
+      .attr("stroke-opacity", 0.75).attr("stroke-linecap", "round");
+    lines.append("title").text(titled);
+    return lines;
+  }
+  tracks(layers.hurricane, data.hurricanes);
+  drawPacific();
+
+  // The Alaska and Hawaii insets sit where the ocean off Mexico would be, right where Pacific storms
+  // travel. So this layer has its own Hawaii box, in the corner, and update() hides the two insets.
+  function drawPacific() {
+    const g = layers.pacific, k = 1300, x0 = 487.5, y0 = 305 + top;
+    const west = d3.geoPath(d3.geoAlbers().scale(k).translate([x0, y0]).clipExtent([[-30, top], [W, H]]));
+    tracks(g.append("g"), data.pacific).attr("stroke-dasharray", "7 5").attr("d", (d) => west({ type: "LineString", coordinates: d.points }));
+    const box = { x: -30, y: 580, w: 164, h: 108 };
+    const inset = g.append("g");
+    inset.append("rect").attr("x", box.x).attr("y", box.y).attr("width", box.w).attr("height", box.h)
+      .attr("fill", "white").attr("stroke", "#bbb");
+    // the same projection the atlas uses for Hawaii, moved into the box
+    const dx = box.x + box.w / 2 - 273, dy = box.y + box.h / 2 - 640;
+    const hawaii = d3.geoPath(d3.geoConicEqualArea().rotate([157, 0]).center([-3, 19.9]).parallels([8, 18])
+      .scale(k).translate([x0 - 0.205 * k + dx, y0 + 0.212 * k + dy])
+      .clipExtent([[box.x, box.y], [box.x + box.w, box.y + box.h]]));
+    inset.append("path").attr("d", path(data.shapes.find((d) => d.id === "15")))
+      .attr("transform", `translate(${dx},${top + dy})`).attr("fill", "#d5d1ca");
+    tracks(inset.append("g"), data.pacific.filter((d) => hawaii({ type: "LineString", coordinates: d.points })))
+      .attr("stroke-dasharray", "7 5").attr("d", (d) => hawaii({ type: "LineString", coordinates: d.points }));
+    inset.append("text").attr("x", box.x + 8).attr("y", box.y + 18).attr("font-size", 13).attr("font-weight", 600)
+      .attr("fill", MUTED).attr("stroke", "white").attr("stroke-width", 4).attr("paint-order", "stroke").text("Hawaii");
+  }
 
   const key = svg.append("g").attr("class", "intro-key").attr("transform", "translate(0,6)");
 
@@ -219,6 +254,12 @@ function drawIntro(stage, data, width) {
     const big = width < 600 ? 1.9 : 1;   // the map shrinks on phones, so its key has to grow
     key.append("text").attr("x", 0).attr("y", 14 * Math.sqrt(big)).attr("font-size", 16 * big).attr("font-weight", 700)
       .attr("fill", INK).text(s.key);
+    if (s.layers.includes("pacific")) {
+      const g = key.selectAll(".line").data([["Atlantic: came ashore as a hurricane", null], ["Pacific: rain, wind or waves reached the US", "7 5"]])
+        .join("g").attr("transform", (d, i) => `translate(0,${(30 + i * 18) * big})`);
+      g.append("line").attr("x2", 34 * big).attr("stroke", COLORS.hurricane).attr("stroke-width", 2 * big).attr("stroke-dasharray", (d) => d[1]);
+      g.append("text").attr("x", 42 * big).attr("y", 4 * big).attr("font-size", 12 * big).attr("fill", MUTED).text((d) => d[0]);
+    }
     const swatches = key.append("g").attr("transform", `translate(0,${big > 1 ? -16 : 0}) scale(${big})`);
     if (s.fill === "types") {
       const g = swatches.selectAll(".sw").data(d3.range(fewest, KINDS + 1)).join("g").attr("transform", (d, i) => `translate(${i * 46},24)`);
@@ -242,7 +283,8 @@ function drawIntro(stage, data, width) {
     const ease = d3.easeCubicInOut;
     states.transition().duration(ms).ease(ease)
       .attr("fill", (d) => fillFor(s.fill, d))
-      .attr("fill-opacity", s.faint ? 0.55 : 1);
+      .attr("fill-opacity", s.faint ? 0.55 : 1)
+      .attr("opacity", (d) => (s.layers.includes("pacific") && (d.id === "02" || d.id === "15") ? 0 : 1));
     states.select("title").text((d) => titleFor(s.fill, d));
     for (const [name, g] of Object.entries(layers)) {
       const on = s.layers.includes(name);
@@ -256,18 +298,11 @@ function drawIntro(stage, data, width) {
 
   function tilt(p) {
     const k = 1 - p;
-    const slide = centre() * k;   // the hero sits in the middle of the page; the flat map sits beside the cards
+    const slide = width * SHIFT * k;   // clear of the title while tilted
     plate.style("transform",
-      `translate(${slide}px, ${10 * k}%) rotateX(${TILT.x * k}deg) rotateZ(${TILT.z * k}deg) scale(${0.95 + 0.05 * p})`);
+      `translate(${slide}px, ${2 * k}%) rotateX(${TILT.x * k}deg) rotateZ(${TILT.z * k}deg) scale(${0.88 + 0.12 * p})`);
     shadow.style("opacity", 0.35 * k);
     key.style("visibility", k > 0.5 ? "hidden" : null);
-  }
-
-  // how far the map has to move to be centred in its frame
-  function centre() {
-    const frame = plate.node().closest(".intro-stage").getBoundingClientRect();
-    const box = plate.node().parentNode.getBoundingClientRect();
-    return frame.left + frame.width / 2 - (box.left + box.width / 2);
   }
 
   return { update, tilt };

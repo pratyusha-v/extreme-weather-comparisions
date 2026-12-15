@@ -15,8 +15,9 @@ Sources (all official):
   - Homes: Census Bureau housing inventory estimate (CPS/HVS), via FRED series ETOTALUSQ176N
 
   - People (intro map): Census Bureau 2020 census state populations, from www2.census.gov
+  - Pacific hurricane tracks (intro map): NOAA National Hurricane Center, HURDAT2 Northeast and North Central Pacific
 
-It writes data/costsq2.csv (2000-2024) and data/mapintro.csv (2016-2025), and prints
+It writes data/costsq2.csv (2000-2024) and data/mapintro.csv and data/pacificintro.csv (2016-2025), and prints
 the facts used in the text of both.
 """
 import io
@@ -37,6 +38,11 @@ BILLIONS_URL = "https://www.ncei.noaa.gov/access/billions/events-US-1980-2024.cs
 BILLIONS = {"Tropical Cyclone": "hurricane", "Wildfire": "wildfire"}
 # Storms whose damage was in Puerto Rico and other territories, not the 50 states.
 TERRITORY_STORMS = re.compile(r"Hurricane (?:Maria|Fiona)|Typhoon Mawar")
+PACIFIC_PAGE = "https://www.nhc.noaa.gov/data/hurdat/"
+# Pacific storms that reach the US do it here. Looking only at these states avoids mix-ups such as
+# a Florida report that mentions an old Atlantic storm with the same name.
+PACIFIC_SIDE = {"Hawaii", "Alaska", "Washington", "Oregon", "California", "Nevada", "Idaho", "Montana", "Utah",
+                "Arizona", "Wyoming", "Colorado", "New Mexico", "Texas"}
 POP_URL = "https://www2.census.gov/programs-surveys/decennial/2020/data/apportionment/apportionment.csv"
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id="
 
@@ -151,7 +157,9 @@ def storm_events():
         d["fips"] = pd.to_numeric(d.STATE_FIPS, errors="coerce").fillna(0).astype(int).map("{:02d}".format)
         d["state"] = d.STATE.str.title()
         d["year"] = year
-        parts.append(d[["year", "disaster", "damage", "deaths", "injuries", "fips", "state"]])
+        # the hurricane descriptions name the storms, which map_pacific() needs
+        d["story"] = d.EPISODE_NARRATIVE.where(d.disaster == "hurricane", "").fillna("")
+        parts.append(d[["year", "disaster", "damage", "deaths", "injuries", "fips", "state", "story"]])
     return pd.concat(parts)
 
 
@@ -180,6 +188,7 @@ def main():
     print("Downloading Storm Events (one file per year):")
     all_events = storm_events()
     map_intro(all_events)
+    map_pacific(all_events)
     events = all_events[all_events.year.isin(YEARS) & all_events.disaster.isin(FOUR)]
     cpi = fred_yearly("CPIAUCSL")
     homes = fred_yearly("ETOTALUSQ176N")
@@ -265,6 +274,40 @@ def map_intro(events):
         col = f"{c}_events"
         print(f"- {c}: {out[col].sum():,} reports in {(out[col] > 0).sum()} states; most in "
               f"{', '.join(out.nlargest(3, col).state)}; none in {', '.join(out[out[col] == 0].state) or '-'}")
+
+
+def map_pacific(events):
+    """Tracks of Pacific hurricanes that NOAA's storm reports link to effects in the US.
+
+    None of them crossed the US coast at hurricane strength in these years, so the Atlantic rule
+    (came ashore as a hurricane) would leave them all out.
+    """
+    page = requests.get(PACIFIC_PAGE, timeout=60).text
+    newest = max(re.findall(r"hurdat2-nepac-1949-(\d{4})-(\d{2})(\d{2})(\d{2,4})\.txt", page),
+                 key=lambda f: (f[0], f[3][-2:], f[1], f[2]))
+    text = requests.get(f"{PACIFIC_PAGE}hurdat2-nepac-1949-{newest[0]}-{''.join(newest[1:])}.txt", timeout=120).text
+    reports = events[(events.disaster == "hurricane") & events.state.isin(PACIFIC_SIDE)]
+    rows, storm = [], None
+    for line in text.splitlines():
+        p = [x.strip() for x in line.split(",")]
+        if re.fullmatch(r"(EP|CP)\d{6}", p[0]):
+            storm = {"id": p[0], "name": p[1].title(), "points": [], "hurricane": False}
+            if int(p[0][4:]) in MAP_YEARS:
+                rows.append(storm)
+            continue
+        lat, lon = (float(v[:-1]) * (-1 if v[-1] in "SW" else 1) for v in (p[4], p[5]))
+        storm["points"].append((lat, lon))
+        storm["hurricane"] |= p[3] == "HU"
+    out = []
+    for storm in rows:
+        said = reports[(reports.year == int(storm["id"][4:])) & reports.story.str.contains(
+            r"(?i:hurricane|storm|depression|cyclone|remnants of)\s+(?i:" + storm["name"] + r")\b")]
+        if storm["hurricane"] and len(said):
+            print(f"- {storm['name']} {storm['id'][4:]}: {said.state.value_counts().to_dict()}")
+            out += [{"id": storm["id"], "name": storm["name"], "lat": a, "lon": b} for a, b in storm["points"]]
+    out = pd.DataFrame(out)
+    out.to_csv("data/pacificintro.csv", index=False)
+    print(f"Wrote data/pacificintro.csv ({out.id.nunique()} Pacific hurricanes linked to US reports)")
 
 
 if __name__ == "__main__":

@@ -55,8 +55,8 @@ const CALLOUTS = {
     at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Texas"), 0.3, 0.62) },
   "map-dot": { text: "One dot = one tornado", dx: 0, dy: 46,
     at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Louisiana"), 0.35, 0.8) },
-  "map-track": { text: "One line = one hurricane's path. Hover to see its name", dx: -60, dy: 0,
-    at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Louisiana"), 0.35, 0.9) },
+  "map-track": { text: "One line = one storm. Hover to see its name", dx: 0, dy: 44,
+    at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Louisiana"), 0.6, 0.95) },
   "map-wind": { text: "Wyoming: 822 reports, no hurricanes", dx: 0, dy: -36,
     at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Wyoming"), 0.5, 0.4) },
 

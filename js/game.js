@@ -1,9 +1,9 @@
 // game.js — "Make your call": readers guess each answer before the chart, then see
-// their guesses next to the data on the final scoreboard.
+// their guesses next to the data at the end of that question.
 // Usage:
 //   const calls = createCalls();                                  // remembers picks
 //   createCallCard(document.querySelector("#q1-call"), "q1", calls); // one card before each question
-//   createScoreboard(document.querySelector("#scoreboard"), calls, answerKey);
+//   createScoreboard(document.querySelector("#q1-result"), calls, answerKey, "q1"); // after each question
 // Build answerKey with ANSWER_KEY plus keyFromQ2(q2Data) (see the handoff doc).
 
 export const DISASTERS = [
@@ -113,6 +113,9 @@ function injectStyles() {
   .ew-ans{font-weight:700;display:block}
   .ew-you{display:block;margin-top:4px;font-size:13px}
   .ew-why{display:block;margin-top:4px;color:#666;font-size:12px}
+  .ew-new{background:#fbf7ec}
+  .ew-closed th,.ew-closed td{color:#aaa}
+  .ew-closed td{font-style:italic}
   .ew-hit{color:#1b7a3a}.ew-miss{color:#b23b2e}
   .ew-total{font-size:22px;font-weight:700;margin:6px 0 2px}
   @media (max-width:600px){.ew-row{grid-template-columns:1fr}.ew-board th,.ew-board td{padding:8px 3px;font-size:11.5px}.ew-board thead .ew-swatch{display:block}.ew-why{display:none}}
@@ -135,7 +138,7 @@ export function createCallCard(container, questionId, calls) {
   const card = el("section", { className: "ew-card", ariaLabel: `Make your call: ${q.title}` });
   card.append(
     el("h3", { textContent: `Make your call: ${q.title}` }),
-    el("p", { textContent: "For each disaster, which side do you think the data backs? Your answers come back at the end." })
+    el("p", { textContent: "Which side does the data back? Guess now, check at the end of this question." })
   );
 
   const buttons = [];
@@ -174,56 +177,73 @@ export function createCallCard(container, questionId, calls) {
     lock.disabled = locked || n === 0;
     skip.hidden = locked;
     status.textContent = locked
-      ? (n ? `Locked in (${n} of 4). Scroll on to see what the data says.` : "Skipped. Scroll on to see what the data says.")
+      ? (n ? `Locked in (${n} of 4). Scroll on to see who's right.` : "Skipped. Scroll on to see who's right.")
       : n ? `${n} of 4 picked` : "";
   };
   calls.subscribe(render);
   render(calls.get());
 }
 
-// ---------- the final scoreboard ----------
+// ---------- the scoreboard ----------
+// One table, shown at the end of every question. It opens a row at a time: at the end of question 2,
+// rows 1 and 2 are filled in and rows 3 and 4 are still closed. After question 4 it is complete.
 
-export function createScoreboard(container, calls, answerKey) {
+export function createScoreboard(container, calls, answerKey, questionId) {
   injectStyles();
-  const board = el("section", { className: "ew-board", ariaLabel: "Scoreboard: your calls and what the data says" });
+  const upTo = QUESTIONS.findIndex((q) => q.id === questionId);
+  const isLast = upTo === QUESTIONS.length - 1;
+  const board = el("section", { className: "ew-board", ariaLabel: "Your calls and what the data says" });
   container.replaceChildren(board);
 
+  const scoreOf = (state, q) => {
+    const picks = state.picks[q.id] ?? {};
+    const tried = DISASTERS.filter((d) => picks[d.key] && answerKey[q.id]?.[d.key]);
+    return { tried: tried.length, hits: tried.filter((d) => picks[d.key] === answerKey[q.id][d.key]).length };
+  };
+
+  const openRow = (state, q, isNew) => {
+    const cells = DISASTERS.map((d) => {
+      const answer = answerKey[q.id]?.[d.key];
+      if (!answer) return el("td", {}, el("span", { className: "ew-ans", textContent: "—" }));
+      const td = el("td", {}, el("span", { className: "ew-ans", textContent: choiceLabel(q, answer) }));
+      const pick = state.picks[q.id]?.[d.key];
+      if (pick) {
+        const hit = pick === answer;
+        td.append(el("span", { className: `ew-you ${hit ? "ew-hit" : "ew-miss"}`,
+          textContent: hit ? "✓ You got it" : `✗ You said: ${choiceLabel(q, pick)}` }));
+      }
+      const why = REASONS[q.id]?.[d.key];
+      if (why && isNew) td.append(el("span", { className: "ew-why", textContent: why })); // reasons only for the new row
+      return td;
+    });
+    return el("tr", { className: isNew ? "ew-new" : "" }, el("th", { scope: "row", textContent: q.title }), ...cells);
+  };
+  const closedRow = (q, i) => el("tr", { className: "ew-closed" },
+    el("th", { scope: "row", textContent: q.title }),
+    el("td", { colSpan: DISASTERS.length, textContent: `Opens after question ${i + 1}` }));
+
   const render = (state) => {
-    let hits = 0, tried = 0;
+    const here = scoreOf(state, QUESTIONS[upTo]);
+    const all = QUESTIONS.slice(0, upTo + 1).map((q) => scoreOf(state, q))
+      .reduce((a, b) => ({ tried: a.tried + b.tried, hits: a.hits + b.hits }));
+    const matched = (s) => `${s.hits} of ${s.tried}`;
+    const headline = isLast
+      ? (all.tried ? `You matched the data on ${matched(all)} calls.` : "Here's the full picture.")
+      : (here.tried ? `You matched the data on ${matched(here)}.` : "Here's what the data says.");
+    const sub = isLast ? "Look across each row: not one question has a single answer for every disaster."
+      : upTo > 0 && all.tried ? `That makes ${matched(all)} so far.` : "The other rows open as you go.";
     const head = el("tr", {}, el("th", { textContent: "Question" }),
       ...DISASTERS.map((d) => el("th", {}, el("span", { className: "ew-swatch", style: `background:${d.color}` }), d.label)));
-    const body = QUESTIONS.map((q) => {
-      const key = answerKey[q.id] ?? {};
-      const cells = DISASTERS.map((d) => {
-        const answer = key[d.key];
-        if (!answer) return el("td", {}, el("span", { className: "ew-ans", textContent: "—" }),
-          el("span", { className: "ew-why", textContent: "Not tested in this question." }));
-        const pick = state.picks[q.id]?.[d.key];
-        const td = el("td", {}, el("span", { className: "ew-ans", textContent: choiceLabel(q, answer) }));
-        if (pick) {
-          tried++;
-          const hit = pick === answer;
-          if (hit) hits++;
-          td.append(el("span", { className: `ew-you ${hit ? "ew-hit" : "ew-miss"}`,
-            textContent: `${hit ? "✓" : "✗"} You said: ${choiceLabel(q, pick)}` }));
-        }
-        const why = REASONS[q.id]?.[d.key];
-        if (why) td.append(el("span", { className: "ew-why", textContent: why }));
-        return td;
-      });
-      return el("tr", {}, el("th", { scope: "row", textContent: q.title }), ...cells);
-    });
-    const total = tried
-      ? `You matched the data on ${hits} of ${tried} call${tried === 1 ? "" : "s"}.`
-      : "You didn't make any calls. Here's what the data says.";
+    board.replaceChildren(
+      el("p", { className: "ew-total", textContent: headline }),
+      el("p", { className: "ew-status", textContent: sub }),
+      el("div", { style: "overflow-x:auto" }, el("table", {}, el("thead", {}, head),
+        el("tbody", {}, ...QUESTIONS.map((q, i) => (i <= upTo ? openRow(state, q, i === upTo) : closedRow(q, i))))))
+    );
+    if (!isLast) return;
     const reset = el("button", { type: "button", className: "ew-link", textContent: "Clear my calls and play again" });
     reset.addEventListener("click", () => { calls.reset(); location.hash = "#q1"; });
-    board.replaceChildren(
-      el("p", { className: "ew-total", textContent: total }),
-      el("p", { className: "ew-status", textContent: "Each cell shows what the data says, taken from the verdicts on each page. Your call is underneath." }),
-      el("div", { style: "overflow-x:auto" }, el("table", {}, el("thead", {}, head), el("tbody", {}, ...body))),
-      el("div", { className: "ew-actions" }, reset)
-    );
+    board.append(el("div", { className: "ew-actions" }, reset));
   };
   calls.subscribe(render);
   render(calls.get());

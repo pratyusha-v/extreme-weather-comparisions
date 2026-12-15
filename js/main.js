@@ -118,10 +118,11 @@ async function ensureIntro() {
 const calls = createCalls();
 for (const id of ["q1", "q2", "q3", "q4"]) createCallCard(document.getElementById(`${id}-call`), id, calls);
 q2Data().then((data) => {
-  createScoreboard(document.getElementById("scoreboard"), calls, { ...ANSWER_KEY, q2: keyFromQ2(data) });
+  const key = { ...ANSWER_KEY, q2: keyFromQ2(data) };
+  for (const id of ["q1", "q2", "q3", "q4"]) createScoreboard(document.getElementById(`${id}-result`), calls, key, id);
 }).catch((err) => {
   console.error(err);
-  document.getElementById("scoreboard").textContent = `Couldn't load the scoreboard (${err.message}).`;
+  document.querySelectorAll(".result").forEach((el) => { el.textContent = `Couldn't load the answers (${err.message}).`; });
 });
 
 // ---- Scroll cards ----
