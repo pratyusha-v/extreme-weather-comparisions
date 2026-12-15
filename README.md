@@ -1,4 +1,4 @@
-# extreme-weather-comparisions
+# extreme-weather-comparisons
 
 **Is extreme weather getting worse?** A scrollytelling data narrative that tests two popular stories about US heat waves, wildfire, tornadoes and hurricanes with four questions. Readers guess each answer first, then see how their calls compare with the data.
 
