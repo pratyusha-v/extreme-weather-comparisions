@@ -1,7 +1,7 @@
 // q2.js — "Why are costs rising?" The shrinking money pile.
 // Usage:
 //   const q2 = createQ2(document.querySelector("#q2-chart"), await loadQ2("data/"));
-//   q2.setStep(1);   // 1–5, call from the scroll trigger, works in both directions
+//   q2.setState(1, ["hurricane"]);   // step 1–5, and the rows to spotlight ([] = all)
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 
 const INK = "#222";
@@ -66,12 +66,17 @@ export function createQ2(container, data) {
   let step = 1;
   let width = 0;
   let view = null;
+  let focus = [];   // rows in the spotlight; empty = all of them
+
+  const spotlight = () => d3.select(container).selectAll(".q2-row")
+    .classed("is-dim", (d) => focus.length > 0 && !focus.includes(d.key));
 
   function build() {
     if (!container.clientWidth) return;   // hidden tab: keep the last drawing
     width = container.clientWidth;
     view = drawQ2(container, data, width);
     view.update(step, 0);
+    spotlight();
   }
 
   build();
@@ -81,7 +86,9 @@ export function createQ2(container, data) {
 
   return {
     redraw: build,   // for height changes, which the ResizeObserver does not see
-    setStep(next) {
+    setState(next, nextFocus) {
+      focus = nextFocus;
+      spotlight();
       if (next === step) return;
       step = next;
       view.update(step, reduceMotion.matches ? 0 : MOVE);

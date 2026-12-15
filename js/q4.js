@@ -197,6 +197,10 @@ export function createQ4Chart(container, studies) {
   const panel = root.append("div").attr("class", "q4-detail");
 
   let layout = null, step = null, pinned = null, revealed = false;
+  let focus = []; // rows in the spotlight; empty = all of them
+
+  const spotlight = () => root.selectAll("[data-row]")
+    .classed("is-dim", function () { return focus.length > 0 && !focus.includes(this.dataset.row); });
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---- static parts (redrawn only when the width changes) ----
@@ -204,7 +208,7 @@ export function createQ4Chart(container, studies) {
     svg.attr("width", layout.width).attr("height", layout.height).attr("viewBox", [0, 0, layout.width, layout.height]);
 
     gRowLabels.selectAll("g.row-label").data(ROWS, (d) => d.key).join((enter) => {
-      const g = enter.append("g").attr("class", "row-label");
+      const g = enter.append("g").attr("class", "row-label").attr("data-row", (d) => d.key);
       g.append("text").attr("class", "q4-row-name");
       g.append("text").attr("class", "q4-row-count");
       g.append("line").attr("class", "q4-baseline");
@@ -219,7 +223,7 @@ export function createQ4Chart(container, studies) {
         .attr("y1", b.baseline + 0.5).attr("y2", b.baseline + 0.5);
     });
 
-    gGhosts.selectAll("rect").data(layout.ghosts).join("rect")
+    gGhosts.selectAll("rect").data(layout.ghosts).join("rect").attr("data-row", "tornado")
       .attr("x", (d) => d.x).attr("y", (d) => d.y).attr("width", (d) => d.s).attr("height", (d) => d.s)
       .attr("fill", "none").attr("stroke", "#9aa9bd").attr("stroke-dasharray", "3,2")
       .style("opacity", revealed ? 1 : 0);
@@ -241,6 +245,7 @@ export function createQ4Chart(container, studies) {
     const rects = gSquares.selectAll("rect.study").data(studies, (d) => d.id).join((enter) =>
       enter.append("rect")
         .attr("class", "study")
+        .attr("data-row", (d) => d.kind)
         .attr("tabindex", 0)
         .attr("role", "button")
         .attr("aria-label", (d) => `${d.name} (${d.period}): ${d.outcomeLabel}. Open details.`)
@@ -264,6 +269,7 @@ export function createQ4Chart(container, studies) {
     gStepLabels.selectAll("g.step-labels").interrupt().transition().duration(OUT).style("opacity", 0).remove();
     const gl = gStepLabels.append("g").attr("class", "step-labels").style("opacity", 0);
     drawStepLabels(gl, newStep, anim ? OUT + MOVE : 0, anim);
+    spotlight();
     gl.transition().delay(OUT + MOVE).duration(IN).style("opacity", 1);
   }
 
@@ -271,7 +277,7 @@ export function createQ4Chart(container, studies) {
     for (const row of ROWS) {
       const b = layout.bands[row.key];
       for (const l of layout.steps[s][row.key].labels) {
-        gl.append("text").attr("class", "q4-step-label").attr("x", l.x).attr("y", b.baseline + 16)
+        gl.append("text").attr("class", "q4-step-label").attr("data-row", row.key).attr("x", l.x).attr("y", b.baseline + 16)
           .attr("text-anchor", l.anchor).text(l.text);
       }
     }
@@ -283,14 +289,14 @@ export function createQ4Chart(container, studies) {
       ticks.push({ x: layout.x0 + (YEARS.length + 1) * layout.colW + layout.colW / 2, t: "n.d." });
       gl.selectAll("text.q4-axis").data(ticks).join("text").attr("class", "q4-axis")
         .attr("x", (d) => d.x).attr("y", b.baseline + 16).attr("text-anchor", "middle").text((d) => d.t);
-      gl.append("text").attr("class", "q4-empty-note").attr("x", layout.x0 + GHOSTS * P + 12).attr("y", tb - P / 2 + 1)
+      gl.append("text").attr("class", "q4-empty-note").attr("data-row", "tornado").attr("x", layout.x0 + GHOSTS * P + 12).attr("y", tb - P / 2 + 1)
         .text("No studies to place on the timeline.");
     }
     if (s === 5) {
       for (const row of ROWS) {
         const f = FREQUENCY[row.key];
         const b = layout.bands[row.key];
-        const g = gl.append("g").attr("transform", `translate(${layout.numX},${b.baseline})`);
+        const g = gl.append("g").attr("data-row", row.key).attr("transform", `translate(${layout.numX},${b.baseline})`);
         const caption = (y) => {
           const t = g.append("text").attr("class", "q4-freq-caption").attr("y", y);
           f.caption.forEach((line, i) => t.append("tspan").attr("x", 0).attr("dy", i ? 13 : 0).text(line));
@@ -379,7 +385,9 @@ export function createQ4Chart(container, studies) {
       drawStatic();
       draw(step ?? 1, { animate: false });
     },
-    setStep(newStep) {
+    setState(newStep, newFocus) {
+      focus = newFocus;
+      spotlight();
       if (newStep === step) return;
       const first = step === null;
       step = newStep;

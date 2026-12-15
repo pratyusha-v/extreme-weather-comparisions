@@ -138,7 +138,7 @@ export function countChart(countSeries, { step, width, viewport }) {
   const labelWidth = labelWidthFor(width);
   const chartWidth = Math.max(320, width - labelWidth);
   const height = fitRow(viewport, 120, countSeries.length, 106, 150);
-  const rows = countSeries.map((s) => html`<div class="chart-row">
+  const rows = countSeries.map((s) => html`<div class="chart-row" data-key=${s.key}>
     ${rowLabel(s, step, labelWidth)}
     ${countRow(s, { showX: true, step, chartWidth, height })}
   </div>`);
@@ -165,7 +165,7 @@ export function pctChart(series, yDomain, { step, width, viewport }) {
         ${s.verdict === "Rising" ? "↑" : s.verdict === "Falling" ? "↓" : "→"} ${s.verdict}</span>`
     : "";
 
-  const rows = series.map((s, i) => html`<div class="chart-row">
+  const rows = series.map((s, i) => html`<div class="chart-row" data-key=${s.key}>
     ${rowLabel(s, step, labelWidth, chip(s))}
     ${rowChart(s, { showX: i === series.length - 1, step, chartWidth, yDomain, height })}
   </div>`);

@@ -1,13 +1,14 @@
 // q3.js — "Was it worse in the past?"
 // Usage:
 //   const q3 = createQ3(document.querySelector("#q3-chart"), await loadQ3());
-//   q3.setStep(1);   // 1–5, call from the scroll trigger, works in both directions
+//   q3.setState(1, ["heat"]);   // step 1–5, and the rows to spotlight ([] = all)
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 
 const YEARS = [1850, 2025];
 const INK = "#222";
 const MUTED = "#6b6b6b";
 const FADE = 0.25;     // opacity of bars that can't be compared with today
+const DIM = 0.3;       // opacity of rows outside the spotlight
 const MOVE = 800;      // ms
 
 // ---------- data ----------
@@ -106,13 +107,14 @@ export function createQ3(container, rows) {
   let step = 1;
   let width = 0;
   let view = null;
+  let focus = [];   // rows in the spotlight; empty = all of them
 
   function build() {
     if (!container.clientWidth) return;   // hidden tab: keep the last drawing
     width = container.clientWidth;
     const rowHeight = Math.max(125, Math.min(164, (window.innerHeight - 120) / rows.length));
     view = drawQ3(container, rows, width, rowHeight);
-    view.update(step, 0);
+    view.update(step, 0, focus);
   }
 
   build();
@@ -122,10 +124,11 @@ export function createQ3(container, rows) {
 
   return {
     redraw: build,   // for height changes, which the ResizeObserver does not see
-    setStep(next) {
-      if (next === step) return;
+    setState(next, nextFocus) {
+      if (next === step && nextFocus.join() === focus.join()) return;
       step = next;
-      view.update(step, reduceMotion.matches ? 0 : MOVE);
+      focus = nextFocus;
+      view.update(step, reduceMotion.matches ? 0 : MOVE, focus);
     }
   };
 }
@@ -267,13 +270,14 @@ function drawQ3(container, rows, width, rowHeight) {
     .attr("font-size", 12).attr("fill", MUTED).text((d) => d);
 
   // Move everything to the state for `step`. ms = 0 jumps straight there.
-  function update(step, ms) {
+  function update(step, ms, focus) {
+    const strength = (key) => (focus.length && !focus.includes(key) ? DIM : 1);
     const ease = d3.easeCubicInOut;
     const labelsDelay = ms * 0.75;
 
     groups.transition().duration(ms).ease(ease)
       .attr("transform", (d, i) => `translate(0,${rowY(d.key, i, step)})`)
-      .attr("opacity", (d) => (rowVisible(d.key, step) ? 1 : 0))
+      .attr("opacity", (d) => (rowVisible(d.key, step) ? strength(d.key) : 0))
       .style("pointer-events", (d) => (rowVisible(d.key, step) ? null : "none"));
 
     axis.transition().duration(ms).ease(ease).attr("transform", `translate(0,${axisY(step)})`);

@@ -2,6 +2,7 @@
 import { loadAll, tornadoRows, hurricaneText } from "./data.js";
 import { countChart, pctChart } from "./charts.js";
 import { swapAnimated } from "./morph.js";
+import { showCallouts, redrawCallouts } from "./callouts.js";
 import { loadQ2, createQ2 } from "./q2.js";
 import { loadQ3, createQ3 } from "./q3.js";
 import { loadStudies, createQ4Chart } from "./q4.js";
@@ -17,17 +18,24 @@ function centrePinned(el) {
 function plotChart(el, build) {
   let step = 1;
   let data = null;
+  let focus = [], shownFocus = [];
+  const spotlight = (keys) => el.querySelectorAll(".chart-row").forEach((row) =>
+    row.classList.toggle("is-dim", keys.length > 0 && !keys.includes(row.dataset.key)));
   const draw = (animate) => {
     if (!data || !el.offsetParent) return; // not loaded yet, or in a hidden tab
     swapAnimated(el, build(data, step, el.clientWidth, window.innerHeight), { animate });
+    spotlight(shownFocus);         // the rows are new: start from how the old ones looked
+    el.getBoundingClientRect();
+    spotlight(focus);              // then fade to the new spotlight
+    shownFocus = focus;
     centrePinned(el);
   };
   return {
     setData(d) { data = d; draw(false); },
-    setStep(s) {
-      if (s === step) return;
-      step = s;
-      draw(true);
+    setState(s, f) {
+      focus = f;
+      if (s !== step) { step = s; draw(true); }
+      else { spotlight(focus); shownFocus = focus; }
     },
     resize() { draw(false); }
   };
@@ -42,7 +50,6 @@ const charts = {
   q3: null,
   q4: null  // created once the studies are loaded
 };
-const pendingStep = {}; // step reached before a chart existed
 
 // ---- Q2 and Q3 ----
 // Both are built the first time their tab is open, because they need a real width.
@@ -58,7 +65,7 @@ function lazyChart(name, load, create) {
       el.replaceChildren();
       const chart = create(el, data);
       charts[name] = {
-        setStep: chart.setStep,
+        setState: chart.setState,
         resize() {
           if (!el.offsetParent) return;
           chart.redraw();
@@ -66,7 +73,7 @@ function lazyChart(name, load, create) {
         }
       };
       centrePinned(el);
-      if (pendingStep[name]) chart.setStep(pendingStep[name]);
+      apply(name);
     } catch (err) {
       console.error(err);
       el.textContent = `Couldn't load the data (${err.message}).`;
@@ -78,18 +85,35 @@ const ensureQ2 = lazyChart("q2", () => loadQ2("data/"), createQ2);
 const ensureQ3 = lazyChart("q3",
   () => loadQ3("data/", { tornadoRaw: tornadoRows(), hurricaneText: hurricaneText() }), createQ3);
 
-// ---- Scroll steps ----
-// A step card becomes active when it crosses the middle of the screen.
+// ---- Scroll cards ----
+// Each card says what the chart should show while it is being read:
+//   data-step       which state of the chart
+//   data-focus      rows to spotlight (the others fade back); leave out for all rows
+//   data-callouts   labels that point at the chart (see callouts.js)
+// A card takes over when it crosses the middle of the screen.
+const state = {}; // chart name -> what its active card asks for
+const words = (text) => (text ?? "").split(" ").filter(Boolean);
+const SETTLE = 1600; // ms a chart needs to finish moving before callouts point at it
+
+function apply(name) {
+  const chart = charts[name], want = state[name];
+  if (!chart || !want) return; // not loaded yet: called again when it is
+  const moves = want.step !== chart.shown;
+  chart.shown = want.step;
+  chart.setState(want.step, want.focus);
+  const graphic = document.querySelector(`.scrolly[data-chart="${name}"] .scrolly-graphic`);
+  showCallouts(graphic, want.callouts, moves ? SETTLE : 300);
+}
+
 const observer = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     const card = entry.target;
     const section = card.closest(".scrolly");
     section.querySelectorAll(".step").forEach((s) => s.classList.toggle("is-active", s === card));
-    const name = section.dataset.chart;
-    const step = +card.dataset.step;
-    if (charts[name]) charts[name].setStep(step);
-    else pendingStep[name] = step;
+    const { step, focus, callouts } = card.dataset;
+    state[section.dataset.chart] = { step: +step, focus: words(focus), callouts: words(callouts) };
+    apply(section.dataset.chart);
   }
 }, { rootMargin: "-50% 0px -50% 0px" });
 
@@ -104,6 +128,14 @@ function showTab(name) {
   panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
   tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
   window.scrollTo(0, 0);
+  // back at the top of a story: put its charts back to the start, with nothing pointed out
+  document.querySelectorAll(`#panel-${name} .scrolly`).forEach((section) => {
+    section.querySelectorAll(".step").forEach((s) => s.classList.remove("is-active"));
+    const chart = section.dataset.chart;
+    if (!state[chart]) return;
+    state[chart] = { step: 1, focus: [], callouts: [] };
+    apply(chart);
+  });
   // charts in a tab that was hidden have no width yet: draw them now
   requestAnimationFrame(() => {
     Object.values(charts).forEach((c) => c?.resize());
@@ -126,7 +158,10 @@ window.addEventListener("resize", () => {
   if (window.innerWidth === lastWidth && window.innerWidth <= 900) return;
   lastWidth = window.innerWidth;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => Object.values(charts).forEach((c) => c?.resize()), 150);
+  resizeTimer = setTimeout(() => {
+    Object.values(charts).forEach((c) => c?.resize());
+    redrawCallouts();
+  }, 150);
 });
 
 // ---- Load ----
@@ -136,7 +171,7 @@ loadStudies().then((studies) => {
   const el = document.getElementById("q4-chart");
   charts.q4 = createQ4Chart(el, studies);
   charts.q4.init();
-  if (pendingStep.q4) charts.q4.setStep(pendingStep.q4);
+  apply("q4");
 }).catch((err) => {
   console.error(err);
   document.getElementById("q4-chart").textContent = `Couldn't load the studies (${err.message}).`;
@@ -146,6 +181,8 @@ loadAll().then((data) => {
   window.__data = data;
   charts.count.setData(data);
   charts.pct.setData(data);
+  apply("count");
+  apply("pct");
 }).catch((err) => {
   console.error(err);
   document.getElementById("count-chart").textContent =
