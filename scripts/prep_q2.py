@@ -1,0 +1,198 @@
+"""prep_q2.py — builds data/costsq2.csv for Q2 ("Why are costs rising?").
+
+Run once on your own computer, from the repo root (it downloads about 300 MB, a few minutes):
+    pip install pandas requests
+    python scripts/prep_q2.py
+
+Sources (all official):
+  - Hurricane and wildfire damage: NOAA NCEI Billion-Dollar Weather and Climate Disasters, 1980-2024
+    https://www.ncei.noaa.gov/access/billions/
+    (Storm Events is badly incomplete for these: it has $0 for the January 2025 Los Angeles fires
+    and about $16B for Hurricane Ian, which NOAA's official estimate puts at about $112B.)
+  - Tornado and heat damage, and all deaths: NOAA NCEI Storm Events Database, details files
+    https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/
+  - Prices: BLS Consumer Price Index for All Urban Consumers (CPI-U), via FRED series CPIAUCSL
+  - Homes: Census Bureau housing inventory estimate (CPS/HVS), via FRED series ETOTALUSQ176N
+
+It writes data/costsq2.csv and prints a "Data facts" table to paste into the Q2 doc.
+"""
+import io
+import re
+import sys
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+YEARS = range(2000, 2025)  # the billion-dollar list ends in 2024
+PERIODS = [("2000s", 2000, 2009), ("2010s", 2010, 2019), ("2020–24", 2020, 2024)]
+BASE = (2000, 2009)  # adjusted values are in 2000s prices, with the 2000s number of homes
+EVENTS_URL = "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/"
+BILLIONS_URL = "https://www.ncei.noaa.gov/access/billions/events-US-1980-2024.csv"
+BILLIONS = {"Tropical Cyclone": "hurricane", "Wildfire": "wildfire"}
+# Storms whose damage was in Puerto Rico and other territories, not the 50 states.
+TERRITORY_STORMS = re.compile(r"Hurricane (?:Maria|Fiona)|Typhoon Mawar")
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id="
+
+# 50 states + DC. Puerto Rico and other territories are left out because the
+# housing counts cover only the 50 states and DC.
+STATES = {
+    "ALABAMA", "ALASKA", "ARIZONA", "ARKANSAS", "CALIFORNIA", "COLORADO", "CONNECTICUT",
+    "DELAWARE", "DISTRICT OF COLUMBIA", "FLORIDA", "GEORGIA", "HAWAII", "IDAHO", "ILLINOIS",
+    "INDIANA", "IOWA", "KANSAS", "KENTUCKY", "LOUISIANA", "MAINE", "MARYLAND",
+    "MASSACHUSETTS", "MICHIGAN", "MINNESOTA", "MISSISSIPPI", "MISSOURI", "MONTANA",
+    "NEBRASKA", "NEVADA", "NEW HAMPSHIRE", "NEW JERSEY", "NEW MEXICO", "NEW YORK",
+    "NORTH CAROLINA", "NORTH DAKOTA", "OHIO", "OKLAHOMA", "OREGON", "PENNSYLVANIA",
+    "RHODE ISLAND", "SOUTH CAROLINA", "SOUTH DAKOTA", "TENNESSEE", "TEXAS", "UTAH",
+    "VERMONT", "VIRGINIA", "WASHINGTON", "WEST VIRGINIA", "WISCONSIN", "WYOMING",
+}
+
+HEAT = {"Heat", "Excessive Heat"}
+WILDFIRE = {"Wildfire"}
+TORNADO = {"Tornado"}
+HURRICANE = {"Hurricane", "Hurricane (Typhoon)", "Tropical Storm", "Tropical Depression",
+             "Storm Surge/Tide"}
+# Most hurricane damage is logged as flooding or wind. Count those events as
+# hurricane damage when NOAA's episode description names a tropical system.
+HURRICANE_IF_NAMED = {"Flood", "Flash Flood", "Coastal Flood", "Heavy Rain", "High Wind",
+                      "Strong Wind", "Thunderstorm Wind"}
+TROPICAL = re.compile(r"hurricane|tropical storm|tropical depression", re.I)
+
+MULT = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9}
+
+
+def money(text):
+    """Storm Events writes damage as text like '10.00K', '2.5M' or '1B'."""
+    if not isinstance(text, str):
+        return 0.0
+    m = re.fullmatch(r"\s*([\d.]*)\s*([KMB]?)\s*", text.upper())
+    if not m or (m.group(1) == "" and m.group(2) == ""):
+        return 0.0
+    number = float(m.group(1)) if m.group(1) else 1.0
+    return number * MULT[m.group(2)]
+
+
+def disaster(row):
+    t = row.EVENT_TYPE
+    if t in HEAT:
+        return "heat"
+    if t in WILDFIRE:
+        return "wildfire"
+    if t in TORNADO:
+        return "tornado"
+    if t in HURRICANE:
+        return "hurricane"
+    if t in HURRICANE_IF_NAMED and TROPICAL.search(str(row.EPISODE_NARRATIVE)):
+        return "hurricane"
+    return None
+
+
+def latest_files():
+    html = requests.get(EVENTS_URL, timeout=60).text
+    found = {}
+    for year, made in re.findall(r"StormEvents_details-ftp_v1\.0_d(\d{4})_c(\d{8})\.csv\.gz", html):
+        year = int(year)
+        if year in YEARS and made > found.get(year, ""):
+            found[year] = made
+    missing = [y for y in YEARS if y not in found]
+    if missing:
+        sys.exit(f"No Storm Events file found for {missing}")
+    return {y: f"{EVENTS_URL}StormEvents_details-ftp_v1.0_d{y}_c{c}.csv.gz" for y, c in found.items()}
+
+
+def storm_events():
+    cols = ["YEAR", "STATE", "EVENT_TYPE", "DAMAGE_PROPERTY", "DAMAGE_CROPS",
+            "DEATHS_DIRECT", "EPISODE_NARRATIVE"]
+    parts = []
+    for year, url in sorted(latest_files().items()):
+        print(f"  {year} …", flush=True)
+        raw = requests.get(url, timeout=300).content
+        d = pd.read_csv(io.BytesIO(raw), compression="gzip", usecols=cols, dtype=str, low_memory=False)
+        d = d[d.STATE.str.upper().isin(STATES)].copy()
+        d["disaster"] = d.apply(disaster, axis=1)
+        d = d[d.disaster.notna()]
+        d["damage"] = d.DAMAGE_PROPERTY.map(money) + d.DAMAGE_CROPS.map(money)
+        d["deaths"] = pd.to_numeric(d.DEATHS_DIRECT, errors="coerce").fillna(0)
+        d["year"] = year
+        parts.append(d[["year", "disaster", "damage", "deaths"]])
+    return pd.concat(parts)
+
+
+def official_costs():
+    """Damage per disaster and year from NOAA's billion-dollar list, in dollars of the day."""
+    d = pd.read_csv(io.StringIO(requests.get(BILLIONS_URL, timeout=60).text), skiprows=2)
+    d = d[d.Disaster.isin(BILLIONS) & ~d.Name.str.contains(TERRITORY_STORMS)].copy()
+    d["disaster"] = d.Disaster.map(BILLIONS)
+    d["year"] = d["Begin Date"].astype(str).str[:4].astype(int)
+    return d[d.year.isin(YEARS)].groupby(["disaster", "year"])["Unadjusted Cost"].sum() * 1e6
+
+
+def fred_yearly(series):
+    d = pd.read_csv(io.StringIO(requests.get(FRED + series, timeout=60).text))
+    d.columns = ["date", "value"]
+    d["value"] = pd.to_numeric(d.value, errors="coerce")
+    d["year"] = pd.to_datetime(d.date).dt.year
+    yearly = d.dropna().groupby("year").value.mean()
+    missing = [y for y in YEARS if y not in yearly.index]
+    if missing:
+        sys.exit(f"FRED series {series} has no data for {missing}")
+    return yearly
+
+
+def main():
+    print("Downloading Storm Events (one file per year):")
+    events = storm_events()
+    cpi = fred_yearly("CPIAUCSL")
+    homes = fred_yearly("ETOTALUSQ176N")
+    base_years = range(BASE[0], BASE[1] + 1)
+    cpi_base = cpi.loc[list(base_years)].mean()
+    homes_base = homes.loc[list(base_years)].mean()
+
+    yearly = (events.groupby(["disaster", "year"])[["damage", "deaths"]].sum()
+              .reindex(pd.MultiIndex.from_product([["heat", "wildfire", "tornado", "hurricane"], YEARS],
+                                                  names=["disaster", "year"]), fill_value=0)
+              .reset_index())
+    # official cost estimates replace Storm Events damage for hurricanes and wildfire
+    costs = official_costs()
+    official = yearly.disaster.isin(BILLIONS.values())
+    yearly.loc[official, "damage"] = [costs.get((d, y), 0) for d, y in
+                                      zip(yearly[official].disaster, yearly[official].year)]
+    yearly["prices"] = yearly.damage * cpi_base / yearly.year.map(cpi)
+    yearly["homes"] = yearly.prices * homes_base / yearly.year.map(homes)
+
+    rows = []
+    for name, start, end in PERIODS:
+        span = yearly[(yearly.year >= start) & (yearly.year <= end)]
+        n = end - start + 1
+        for key, g in span.groupby("disaster", sort=False):
+            big = g.loc[g.damage.idxmax()]
+            rows.append({
+                "disaster": key, "source": "Billion-Dollar Disasters" if key in BILLIONS.values() else "Storm Events",
+                "period": name, "start": start, "end": end, "years": n,
+                "raw_per_year": round(g.damage.sum() / n),
+                "prices_per_year": round(g.prices.sum() / n),
+                "homes_per_year": round(g.homes.sum() / n),
+                "biggest_year": int(big.year),
+                "biggest_share": round(big.damage / g.damage.sum(), 3) if g.damage.sum() else 0,
+                "deaths_per_year": round(g.deaths.sum() / n, 1),
+            })
+    out = pd.DataFrame(rows)
+    Path("data").mkdir(exist_ok=True)
+    out.to_csv("data/costsq2.csv", index=False)
+    print("\nWrote data/costsq2.csv\n")
+
+    # ---- facts for the scroll text ----
+    b = lambda v: f"${v / 1e9:,.1f}B"
+    print("| Disaster | Period | Raw a year | 2000s prices | + 2000s homes | Biggest year (share) | Deaths a year |")
+    print("|---|---|---|---|---|---|---|")
+    for r in out.itertuples():
+        print(f"| {r.disaster} | {r.period} | {b(r.raw_per_year)} | {b(r.prices_per_year)} | "
+              f"{b(r.homes_per_year)} | {r.biggest_year} ({r.biggest_share:.0%}) | {r.deaths_per_year:g} |")
+    print(f"\nCPI: 2000s average {cpi_base:.1f}, 2020–24 average {cpi.loc[2020:2024].mean():.1f}")
+    print(f"Homes: 2000s average {homes_base / 1e3:,.1f}M, 2020–24 average {homes.loc[2020:2024].mean() / 1e3:,.1f}M")
+    deaths = events.groupby("disaster").deaths.sum() / len(YEARS)
+    print("Deaths a year, 2000–2024:", {k: round(v, 1) for k, v in deaths.sort_values(ascending=False).items()})
+
+
+if __name__ == "__main__":
+    main()

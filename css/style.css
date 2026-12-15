@@ -276,3 +276,6 @@ rect.study.pinned { stroke: #111; stroke-width: 2.5; }
 /* ---- Q3 ---- */
 .chart-note { font-size: 12px; color: #666; margin: 8px 0 0; max-width: 680px; }
 .step-long { margin-bottom: 120vh; }
+
+/* ---- Q2 ---- */
+.step-roomy { margin-bottom: 95vh; }

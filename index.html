@@ -247,11 +247,78 @@
     </div>
 
     <div class="tab-panel" id="panel-q2" data-panel="q2" role="tabpanel" hidden>
-      <header class="intro prose coming-soon">
+      <header class="intro prose">
         <p class="q-number">Question 2</p>
         <h1>Why are costs rising?</h1>
-        <p class="lede">Coming soon.</p>
+        <p class="lede">Headlines love record costs: "the most expensive hurricane season ever." One side says rising costs prove disasters are getting worse. The other says costs rise because there's more to destroy.</p>
+        <p>To check, we used NOAA's own damage records for heat waves, wildfire, tornadoes and hurricanes in the US, from 2000 to 2024. Each square is $1 billion of damage a year. Watch what happens to the piles.</p>
       </header>
+
+      <section class="scrolly" data-chart="q2">
+        <div class="scrolly-graphic">
+          <div id="q2-chart" class="chart-container"><p class="loading">Loading data…</p></div>
+          <p class="chart-note"><b>Note:</b> Damage figures are estimates. Hurricane and wildfire costs count only disasters that cost $1 billion or more. Adjusted piles are in 2000s prices, with the 2000s number of homes. Storms that mainly hit US territories are not included, so Hurricane Maria (2017) is missing.</p>
+        </div>
+        <div class="scrolly-steps">
+          <div class="step" data-step="1">
+            <p class="step-kicker">Step 1 · Record costs</p>
+            <p>Here's the damage, in the dollars of the day. Hurricane damage averaged $27.2 billion a year in the 2000s and $72.5 billion in 2020–24. Wildfire went from $1.3 billion to $7.4 billion.</p>
+            <p>For both, the pile grows every time. Case closed?</p>
+          </div>
+          <div class="step" data-step="2">
+            <p class="step-kicker">Step 2 · Inflation</p>
+            <p>Not so fast. A dollar today buys much less than a dollar in 2005. Prices rose about 49% between the 2000s and 2020–24.</p>
+            <p>So let's measure every pile in 2000s prices. The squares that peel off were never extra damage. They were just smaller dollars.</p>
+          </div>
+          <div class="step step-roomy" data-step="3">
+            <p class="step-kicker">Step 3 · More homes</p>
+            <p>There's also more to damage. The US had about 124 million homes in the 2000s and 144 million in 2020–24, many of them on coasts and next to forests.</p>
+            <p>If the US still had the 2000s number of homes, more squares peel off. That's Side B's point: some of the "record" is just more stuff in the way.</p>
+          </div>
+          <div class="step" data-step="4">
+            <p class="step-kicker">Step 4 · One bad year</p>
+            <p>What's left still jumps around, because one terrible year can fill a pile. In the 2000s, 2005, the year of Katrina, alone makes up 61% of hurricane damage. In the 2010s, 2017, the year of Harvey and Irma, makes up 54%.</p>
+            <p>So a single season can make a decade look "unprecedented" or reassuring. Look at the whole record, not one year.</p>
+          </div>
+          <div class="step" data-step="5">
+            <p class="step-kicker">Step 5 · Dollars aren't danger</p>
+            <p>One row has barely any squares at all: heat waves. Heat damages little property, so cost charts almost ignore it.</p>
+            <p>But in NOAA's storm records, heat kills about 177 people a year, more than tornadoes (72) and hurricanes (75) combined. And the true number is higher, because heat deaths are often recorded as something else.</p>
+            <p>Costs measure property, not danger.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="conclusion prose">
+        <h2>So, do record costs prove disasters are getting worse?</h2>
+        <p><b>Not on their own.</b> A big part of the rise is inflation and more homes in harm's way. That's real, and it matters, but it's about us, not the weather. For hurricanes, those two things explain about two-thirds of the rise. For wildfire, a little under half.</p>
+        <p><b>After those adjustments,</b> wildfire and hurricane damage are still higher than in the 2000s, while tornado damage shows no clear rise. But a few huge years drive these totals, and what's left isn't all weather either: where homes are built matters too.</p>
+        <p><b>And the costliest disaster isn't the deadliest.</b> Heat barely shows up in dollars but kills more people than any other disaster here.</p>
+        <p class="takeaway">Next time you see "the most expensive year ever", ask three questions: in which year's dollars, with how many homes, and how many lives?</p>
+      </section>
+
+      <section class="methods">
+        <h2>Methods &amp; sources</h2>
+        <ul>
+          <li><b>Two damage sources.</b> Hurricane and wildfire damage is NOAA's official estimate from its Billion-Dollar Disasters list. Tornado and heat damage (property + crops) comes from NOAA's Storm Events Database, because the list has no separate category for them.</li>
+          <li><b>Why not one source?</b> Storm Events leaves out much of the damage from recent big disasters. It records about $16 billion for Hurricane Ian (2022), against $112 billion in the official list, and $0 for the January 2025 Los Angeles fires. Used alone, it would make hurricane damage look like it fell.</li>
+          <li><b>What the list leaves out:</b> hurricanes and wildfires that cost less than $1 billion (after inflation). NOAA has stopped updating it, so Q2 ends in 2024 and the 2025 Los Angeles fires are not included.</li>
+          <li><b>Places:</b> the 50 states and DC, because the housing counts cover only those. We removed three storms that mainly hit territories: Maria (2017), Fiona (2022) and Typhoon Mawar (2023). Irma's (2017) official cost can't be split, so it may include some damage in territories.</li>
+          <li><b>Deaths</b> are direct deaths in Storm Events, 2000–2024. Hurricane deaths include storm surge, plus flood, rain and wind events whose NOAA description names a hurricane, tropical storm or tropical depression.</li>
+          <li><b>Adjusting:</b> each year's damage is first put in 2000s prices (CPI), then scaled to the 2000s number of homes. This uses the national number of homes. It can't show that coasts or fire-prone areas may have grown faster. Piles show the average per year, so five years (2020–24) can be compared with ten.</li>
+          <li><b>Verdicts:</b> "still rising" means 2020–24 is at least 25% above the 2000s after both adjustments. That cutoff is ours, for readability. It isn't a scientific test.</li>
+          <li><b>One bad year:</b> each year's share is worked out in the dollars of the day.</li>
+          <li><b>Different from Q1 and Q3:</b> Q2 counts damage from any tropical storm or hurricane on NOAA's list. Q1 counts Atlantic storms, and Q3 counts major US landfalls.</li>
+        </ul>
+        <h3>Sources</h3>
+        <ul class="sources">
+          <li><b>Hurricane and wildfire damage:</b> NOAA NCEI. <a href="https://www.ncei.noaa.gov/access/billions/">U.S. Billion-Dollar Weather and Climate Disasters</a>, 1980–2024. DOI: 10.25921/stkw-7w73.</li>
+          <li><b>Tornado and heat damage, all deaths:</b> NOAA NCEI. <a href="https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/">Storm Events Database</a>, details files, 2000–2024.</li>
+          <li><b>Prices:</b> U.S. Bureau of Labor Statistics, Consumer Price Index (CPI-U), <a href="https://fred.stlouisfed.org/series/CPIAUCSL">FRED series CPIAUCSL</a>.</li>
+          <li><b>Homes:</b> U.S. Census Bureau, housing inventory estimate, <a href="https://fred.stlouisfed.org/series/ETOTALUSQ176N">FRED series ETOTALUSQ176N</a>.</li>
+          <li><b>Why heat deaths are undercounted:</b> EPA. <a href="https://19january2025snapshot.epa.gov/climate-indicators/climate-change-indicators-heat-related-deaths">Climate Change Indicators: Heat-Related Deaths</a>.</li>
+        </ul>
+      </section>
     </div>
 
     <div class="tab-panel" id="panel-q3" data-panel="q3" role="tabpanel" hidden>

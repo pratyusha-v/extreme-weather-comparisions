@@ -2,6 +2,7 @@
 import { loadAll, tornadoRows, hurricaneText } from "./data.js";
 import { countChart, pctChart } from "./charts.js";
 import { swapAnimated } from "./morph.js";
+import { loadQ2, createQ2 } from "./q2.js";
 import { loadQ3, createQ3 } from "./q3.js";
 import { loadStudies, createQ4Chart } from "./q4.js";
 
@@ -37,38 +38,45 @@ const charts = {
     (d, step, width, viewport) => countChart(d.countSeries, { step, width, viewport })),
   pct: plotChart(document.getElementById("pct-chart"),
     (d, step, width, viewport) => pctChart(d.series, d.yDomain, { step, width, viewport })),
-  q3: null, // created the first time its tab is open (it needs a real width)
+  q2: null, // q2 and q3 are created the first time their tab is open
+  q3: null,
   q4: null  // created once the studies are loaded
 };
 const pendingStep = {}; // step reached before a chart existed
 
-// ---- Q3 ----
-const q3El = document.getElementById("q3-chart");
-let q3Rows = null;
-
-async function ensureQ3() {
-  if (charts.q3 || !q3El.offsetParent) return;
-  try {
-    q3Rows ??= loadQ3("data/", { tornadoRaw: tornadoRows(), hurricaneText: hurricaneText() });
-    const rows = await q3Rows;
-    if (charts.q3 || !q3El.offsetParent) return; // tab was switched while loading
-    q3El.replaceChildren();
-    const q3 = createQ3(q3El, rows);
-    charts.q3 = {
-      setStep: q3.setStep,
-      resize() {
-        if (!q3El.offsetParent) return;
-        q3.redraw();
-        centrePinned(q3El);
-      }
-    };
-    centrePinned(q3El);
-    if (pendingStep.q3) q3.setStep(pendingStep.q3);
-  } catch (err) {
-    console.error(err);
-    q3El.textContent = `Couldn't load the data (${err.message}).`;
-  }
+// ---- Q2 and Q3 ----
+// Both are built the first time their tab is open, because they need a real width.
+function lazyChart(name, load, create) {
+  const el = document.getElementById(`${name}-chart`);
+  let loading = null;
+  return async function ensure() {
+    if (charts[name] || !el.offsetParent) return;
+    try {
+      loading ??= load();
+      const data = await loading;
+      if (charts[name] || !el.offsetParent) return; // tab was switched while loading
+      el.replaceChildren();
+      const chart = create(el, data);
+      charts[name] = {
+        setStep: chart.setStep,
+        resize() {
+          if (!el.offsetParent) return;
+          chart.redraw();
+          centrePinned(el);
+        }
+      };
+      centrePinned(el);
+      if (pendingStep[name]) chart.setStep(pendingStep[name]);
+    } catch (err) {
+      console.error(err);
+      el.textContent = `Couldn't load the data (${err.message}).`;
+    }
+  };
 }
+
+const ensureQ2 = lazyChart("q2", () => loadQ2("data/"), createQ2);
+const ensureQ3 = lazyChart("q3",
+  () => loadQ3("data/", { tornadoRaw: tornadoRows(), hurricaneText: hurricaneText() }), createQ3);
 
 // ---- Scroll steps ----
 // A step card becomes active when it crosses the middle of the screen.
@@ -99,6 +107,7 @@ function showTab(name) {
   // charts in a tab that was hidden have no width yet: draw them now
   requestAnimationFrame(() => {
     Object.values(charts).forEach((c) => c?.resize());
+    ensureQ2();
     ensureQ3();
   });
 }
