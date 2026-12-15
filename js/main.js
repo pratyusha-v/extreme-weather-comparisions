@@ -112,6 +112,9 @@ function showTab(name) {
   });
 }
 
+// A reload starts at the top, like a tab switch. Otherwise it could land between two
+// cards, where no step is active and the chart would not match the text.
+history.scrollRestoration = "manual";
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 showTab(location.hash.slice(1) || "q1");
 
