@@ -112,7 +112,7 @@ export function createQ3(container, rows) {
   function build() {
     if (!container.clientWidth) return;   // hidden tab: keep the last drawing
     width = container.clientWidth;
-    const rowHeight = Math.max(125, Math.min(164, (window.innerHeight - 180) / rows.length));
+    const rowHeight = Math.max(125, Math.min(200, (window.innerHeight - 210) / rows.length));
     view = drawQ3(container, rows, width, rowHeight);
     view.update(step, 0, focus);
   }
@@ -136,7 +136,7 @@ export function createQ3(container, rows) {
 function drawQ3(container, rows, width, rowHeight) {
   const margin = { top: 10, right: 16, bottom: 30, left: 44 };
   const plotTop = 46;
-  const plotBottom = rowHeight - 24;
+  const plotBottom = rowHeight - 34;
   const height = margin.top + rowHeight * rows.length + margin.bottom;
   const narrow = width < 600;
 
@@ -244,7 +244,7 @@ function drawQ3(container, rows, width, rowHeight) {
       .attr("font-weight", (d) => (d.solid ? 700 : 400))
       .attr("fill", (d) => (d.solid ? INK : MUTED))
       .attr("stroke", "#f8f7f3").attr("stroke-width", 4).attr("paint-order", "stroke")
-      .text((d) => `${d.year}: ${row.valueLabel(d.value)}`);
+      .text((d) => `${d.year}: ${narrow ? row.valueLabel(d.value).replace(" tornadoes", "") : row.valueLabel(d.value)}`);
 
     // step 5: worst-year dots start on top of their bars, then drop to the baseline
     g.selectAll(".q3-worst").data(row.worst, (d) => d.year).join("circle")

@@ -4,7 +4,7 @@
 //   const intro = createIntro(document.querySelector("#intro-map"), await loadIntro("data/"));
 //   intro.addStorms(await tornadoRows(), await hurricaneText());   // the big files, when they arrive
 //   const onScroll = bindHero(document.querySelector("#hero"), intro, document.querySelector("#hero-title"));
-//   intro.setState(1);   // 0-7, works in both directions
+//   intro.setState(1);   // 0-8, works in both directions
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import * as topojson from "https://cdn.jsdelivr.net/npm/topojson-client@3/+esm";
 
@@ -16,29 +16,36 @@ const MUTED = "#6b6b6b";
 const BLANK = "#eceae6";
 const PAPER = "#f8f7f3";             // the page background, see css/style.css
 const COLORS = { heat: "#d6604d", wildfire: "#c08a2b", tornado: "#5e7fa8", hurricane: "#3f9c8f", wind: "#7b6a9c" };
+// The map of everything, in drawing order. These three don't have a map of their own above.
+const MIX = [["winter", "Winter storms", "#9db4cf"], ["drought", "Drought", "#d9b26a"], ["flood", "Floods", "#2f6f9f"],
+  ["hail", "Large hail", "#cf86ab"], ["heat", "Heat", COLORS.heat], ["wind", "Hurricane-force winds", COLORS.wind],
+  ["tornado", "Tornadoes", COLORS.tornado], ["cold", "Extreme cold", "#56b4c9"], ["wildfire", "Wildfire", COLORS.wildfire]];
+const REPORTS_PER_DOT = 30;          // same number as in scripts/prep_q2.py
 const KINDS = 10;                     // kinds of extreme weather counted in mapintro.csv
 const SHIFT = 0.12;                  // hero: how far right the map sits, as a share of its width
 const TILT = { x: 58, z: -24 };      // hero tilt in degrees; 0 = flat
 
 // What each step shows. fill: how states are coloured; layers: which marks are on.
 const STEPS = [
-  { fill: "types", faint: true, layers: ["tornado", "hurricane"], key: "" },                       // 0 hero
+  { fill: "blank", layers: ["mix", "hurricane"], key: "" },                                        // 0 hero
   { fill: "types", layers: [], key: "How many of the ten kinds each state had, 2016–2025" }, // 1
   { fill: "blank", layers: ["tornado"], key: "Strong tornadoes (EF1+), 2016–2025" },               // 2
   { fill: "blank", layers: ["hurricane", "pacific"], key: "Hurricanes that reached the US, 2016–2025" },          // 3
   { fill: "wind", layers: [], key: "Hurricane-force winds without a hurricane, 2016–2025" }, // 4
   { fill: "heat", layers: [], key: "Heat reports to NOAA, 2016–2025" },                            // 5
   { fill: "wildfire", layers: [], key: "Wildfire reports to NOAA, 2016–2025" },                    // 6
-  { fill: "types", faint: true, layers: ["tornado", "hurricane"], key: "" }                        // 7 two stories
+  { fill: "blank", layers: ["mix", "hurricane"], key: "Ten kinds of extreme weather, 2016–2025" }, // 7 everything
+  { fill: "blank", faint: true, layers: ["mix", "hurricane"], key: "" }                            // 8 two stories
 ];
 
 // ---------- data ----------
 
 export async function loadIntro(base = "data/") {
-  const [atlas, states, pacific] = await Promise.all([d3.json(ATLAS),
-    d3.csv(base + "mapintro.csv", d3.autoType), d3.csv(base + "pacificintro.csv", d3.autoType)]);
+  const [atlas, states, pacific, dots] = await Promise.all([d3.json(ATLAS),
+    d3.csv(base + "mapintro.csv", d3.autoType), d3.csv(base + "pacificintro.csv", d3.autoType), d3.csv(base + "dotsintro.csv")]);
   return {
     shapes: topojson.feature(atlas, atlas.objects.states).features,
+    dots,
     border: topojson.mesh(atlas, atlas.objects.states, (a, b) => a !== b),
     byFips: new Map(states.map((d) => [String(d.fips).padStart(2, "0"), d])),
     // Pacific hurricanes that NOAA's reports link to effects in the US (see scripts/prep_q2.py)
@@ -115,6 +122,14 @@ export function createIntro(container, data) {
   let view = null;
 
   // The map sits on a "stage" with perspective, so rotating it reads as tilting a tabletop.
+  document.querySelector("#intro-key .kinds").replaceChildren(...[...MIX, ["", "Hurricanes (paths)", COLORS.hurricane]]
+    .map(([kind, label, color]) => {
+      const item = document.createElement("span");
+      item.className = kind ? "kind" : "kind kind-path";
+      item.style.setProperty("--c", color);
+      item.textContent = label;
+      return item;
+    }));
   const stage = d3.select(container).style("perspective", "1400px").style("overflow", "visible");
 
   function build() {
@@ -184,6 +199,7 @@ function drawIntro(stage, data, width) {
     .attr("fill", "none").attr("stroke", "white").attr("stroke-width", 0.8);
 
   const layers = {
+    mix: svg.append("g").attr("class", "intro-mix"),
     tornado: svg.append("g").attr("class", "intro-tornado"),
     hurricane: svg.append("g").attr("class", "intro-hurricane"),
     pacific: svg.append("g").attr("class", "intro-pacific")
@@ -194,6 +210,39 @@ function drawIntro(stage, data, width) {
     .attr("d", (k) => pts.filter((_, i) => i % 8 === k).map((d) => `M${d[0].toFixed(1)},${d[1].toFixed(1)}h0`).join(""))
     .attr("stroke", COLORS.tornado).attr("stroke-width", 3.2).attr("stroke-linecap", "round")
     .attr("stroke-opacity", 0.55);
+  drawMix();
+
+  // One dot per 30 reports. data.dots holds the reports that have coordinates; every other dot is
+  // scattered inside its state. Each kind is drawn in a few paths, mixed together so no kind hides the rest.
+  function drawMix() {
+    const CHUNKS = 5;
+    const random = d3.randomLcg(0.42);
+    const pen = document.createElement("canvas").getContext("2d");
+    const placed = d3.group(data.dots, (d) => d.kind, (d) => d.fips);
+    const chunks = [];
+    for (const [kind, , color] of MIX) {
+      const dots = (placed.get(kind) ? [...placed.get(kind).values()].flat() : [])
+        .map((d) => projection([+d.lon, +d.lat])).filter(Boolean);
+      for (const shape of data.shapes) {
+        const count = data.byFips.get(shape.id)?.[`${kind}_events`] ?? 0;
+        let need = Math.round(count / REPORTS_PER_DOT) - (placed.get(kind)?.get(shape.id)?.length ?? 0);
+        if (need <= 0) continue;
+        const area = new Path2D(path(shape));
+        const [[x0, y0], [x1, y1]] = path.bounds(shape);
+        while (need > 0) {
+          const x = x0 + random() * (x1 - x0), y = y0 + random() * (y1 - y0);
+          if (pen.isPointInPath(area, x, y)) { dots.push([x, y + top]); need--; }
+        }
+      }
+      for (let k = 0; k < CHUNKS; k++) {
+        chunks.push({ kind, color, k, d: dots.filter((_, i) => i % CHUNKS === k).map((d) => `M${d[0].toFixed(1)},${d[1].toFixed(1)}h0`).join("") });
+      }
+    }
+    layers.mix.selectAll("path").data(d3.sort(chunks, (d) => d.k)).join("path")
+      .attr("d", (d) => d.d).attr("stroke", (d) => d.color).attr("stroke-width", 3.6)
+      .attr("stroke-linecap", "round").attr("stroke-opacity", 0.9).attr("fill", "none");
+  }
+
   const titled = (d) => `${d.name[0]}${d.name.slice(1).toLowerCase()} (${d.id.slice(4)})`;
   function tracks(g, storms) {
     const lines = g.selectAll("path").data(storms).join("path")
@@ -237,7 +286,7 @@ function drawIntro(stage, data, width) {
     d3.interpolateRgb(BLANK, COLORS[key]));
   const scales = {
     types: d3.scaleOrdinal(d3.range(fewest, KINDS + 1),
-      d3.quantize(d3.interpolateRgb("#d9d4cc", "#4f4a44"), KINDS + 1 - fewest)),
+      d3.quantize(d3.piecewise(d3.interpolateRgb, ["#eed9c4", "#c98a86", "#7a2f4f"]), KINDS + 1 - fewest)),
     heat: shade("heat"), wildfire: shade("wildfire"), wind: shade("wind")
   };
   const NOUN = { heat: "heat reports", wildfire: "wildfire reports", wind: "reports of hurricane-force winds" };
@@ -294,9 +343,15 @@ function drawIntro(stage, data, width) {
       .attr("opacity", (d) => (s.layers.includes("pacific") && isFar(d) ? 0 : 1));
     coast.transition().duration(ms).ease(ease).attr("opacity", (far) => (far && s.layers.includes("pacific") ? 0 : 1));
     states.select("title").text((d) => titleFor(s.fill, d));
+    // coming back to the map of everything, the kinds pile up one after another
+    if (stepNo === 7 && ms) {
+      layers.mix.selectAll("path").interrupt().attr("opacity", 0).transition()
+        .delay((d) => MIX.findIndex((m) => m[0] === d.kind) * 220).duration(450).attr("opacity", 1);
+    } else layers.mix.selectAll("path").interrupt().attr("opacity", 1);
+    stage.node().closest(".scrolly-graphic").classList.toggle("is-mix", s.layers.includes("mix"));
     for (const [name, g] of Object.entries(layers)) {
       const on = s.layers.includes(name);
-      g.transition().duration(ms).ease(ease).attr("opacity", on ? (s.faint ? 0.35 : 1) : 0);
+      g.transition().duration(ms).ease(ease).attr("opacity", on ? (s.faint ? 0.4 : 1) : 0);
       g.style("pointer-events", on && !s.faint ? null : "none");
     }
     key.transition().duration(ms / 2).attr("opacity", 0)

@@ -10,17 +10,11 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <nav class="tabs" role="tablist" aria-label="Stories">
-    <span class="tabs-note">Stories:</span>
-    <a role="tab" href="#intro" data-tab="intro">Intro</a>
-    <a role="tab" href="#q1" data-tab="q1">Q1 · More often?</a>
-    <a role="tab" href="#q2" data-tab="q2">Q2 · Why are costs rising?</a>
-    <a role="tab" href="#q3" data-tab="q3">Q3 · Worse in the past?</a>
-    <a role="tab" href="#q4" data-tab="q4">Q4 · Can we blame climate?</a>
-  </nav>
+  <!-- the line of dots: built by js/progress.js -->
+  <nav class="progress" aria-label="Parts of the story"></nav>
 
   <main>
-    <div class="tab-panel" id="panel-intro" data-panel="intro" role="tabpanel">
+    <div class="part" id="intro">
       <!-- The map stays pinned (.intro-stage) while the hero, then the cards, scroll past. -->
       <section class="scrolly scrolly-intro" data-chart="intro" data-first="0">
         <div class="intro-stage">
@@ -38,8 +32,14 @@
           <div class="scrolly-graphic">
             <p class="fig-line"><span>Figure 1</span> Where extreme weather hits</p>
           <div id="intro-map"></div>
+            <div class="intro-notes">
             <p class="chart-note" id="intro-note"><b>Note:</b> This map shows where, not how often or whether things are getting worse. NOAA logs a report for each county or forecast zone an event touches, so one big storm can create many reports. Shading shows where reports came from, not how many separate disasters there were.</p>
-          <p class="fig-source">Source: NOAA Storm Events Database, NOAA SPC, NOAA HURDAT2, U.S. Census Bureau</p>
+          <div class="chart-note" id="intro-key">
+              <p class="kinds"></p>
+              <p>One dot = 30 reports. Hail, flood, tornado and wind dots sit where NOAA placed a report. NOAA files the other kinds by area, so their dots are scattered inside the state.</p>
+            </div>
+            </div>
+            <p class="fig-source">Source: NOAA Storm Events Database, NOAA SPC, NOAA HURDAT2, U.S. Census Bureau</p>
           </div>
         </div>
         <div class="scrolly-steps">
@@ -47,7 +47,7 @@
           <div class="step" data-step="1" data-callouts="map-shade">
             <h2 class="step-title">Extreme weather reaches everyone</h2>
             <p>We counted ten kinds, from heat and hail to floods and drought. Between 2016 and 2025, every state and DC had at least seven of them.</p>
-            <p class="so">About 81% of Americans live in a state that had all ten.</p>
+            <p class="so" data-tone="map">About 81% of Americans live in a state that had all ten.</p>
             <p class="step-note">In those ten years, they directly killed 5,266 people and injured 11,724 more.</p>
           </div>
           <div class="step" data-step="2" data-callouts="map-dot">
@@ -58,24 +58,29 @@
             <h2 class="step-title">Hurricanes reach us from both oceans</h2>
             <p>On the Gulf and Atlantic coasts, 25 came ashore at full hurricane strength, and their tracks carry rain far inland.</p>
             <p>Now look west. No Pacific hurricane hit the US at full strength in these years, but 30 still sent rain, wind or waves. In 2023, Hilary flooded parts of Southern California.</p>
-            <p class="so">In all, 45 states and DC felt a hurricane or what was left of one.</p>
+            <p class="so" data-tone="hurricane">In all, 45 states and DC felt a hurricane or what was left of one.</p>
           </div>
           <div class="step" data-step="4" data-callouts="map-wind">
             <h2 class="step-title">In fact, many places get hurricane-force winds without the hurricanes!</h2>
             <p>Thunderstorms, winter storms and mountain winds can all hit 74 mph, the speed that makes a storm a hurricane. Every state had some.</p>
-            <p class="so">Wyoming had 822 reports, and not one hurricane.</p>
+            <p class="so" data-tone="wind">Wyoming had 822 reports, and not one hurricane.</p>
           </div>
           <div class="step" data-step="5">
             <h2 class="step-title">Heat is the quiet killer</h2>
             <p>It leaves no wreckage, so it's easy to miss. But heat killed 2,704 people in these ten years, more than any other kind of weather here.</p>
-            <p class="so">That's about half of all the deaths on this map.</p>
+            <p class="so" data-tone="heat">That's about half of all the deaths on this map.</p>
             <p class="step-note">Even Maine and Vermont had heat reports. Only Alaska and Hawaii had none.</p>
           </div>
           <div class="step" data-step="6">
             <h2 class="step-title">Wildfire isn't just a Western story</h2>
             <p>It's mostly one. But 42 states reported at least one wildfire, and Florida alone had 104 reports.</p>
           </div>
-          <div class="step step-wide" data-step="7">
+          <div class="step" data-step="7">
+            <h2 class="step-title">Now put it all back on one map!</h2>
+            <p>Ten kinds of weather, ten years, more than 300,000 reports.</p>
+            <p class="so" data-tone="map">With this much going on, you can find a map for almost any story.</p>
+          </div>
+          <div class="step step-wide" data-step="8">
             <h2 class="step-title">One map, two stories</h2>
             <div class="sides">
               <div class="side side-a">
@@ -88,7 +93,7 @@
               </div>
             </div>
             <p>These disasters hit coastal and inland states, big cities and farm towns, states that lean Republican and states that lean Democratic.</p>
-            <p class="so">Whichever story you believe, this is everyone's map.</p>
+            <p class="so" data-tone="map">Whichever story you believe, this is everyone's map.</p>
             <p>So let's test both with the data. We'll follow four disasters all the way through: heat waves, wildfire, tornadoes and hurricanes.</p>
             <a class="next-link" href="#q1">Start with question 1: Is it happening more often?</a>
           </div>
@@ -104,6 +109,7 @@
           <li><b>Hurricane-force winds:</b> wind reports of 64 knots (74 mph) or more that aren't part of a hurricane or tornado. Many of these speeds are estimated from damage, not measured.</li>
           <li><b>Large hail:</b> 1 inch or more. <b>Floods:</b> flood, flash flood, coastal and lakeshore flood. <b>Winter storms:</b> winter storm, blizzard, ice storm, heavy snow and lake-effect snow. <b>Extreme cold</b> and <b>drought</b> use NOAA's types of the same name.</li>
           <li><b>Deaths and injuries</b> are the ones NOAA lists as directly caused by the event. Heat deaths are often missed, so the true number is higher.</li>
+          <li><b>The map of everything:</b> one dot for every 30 reports of each kind in each state. Tornado, hail, flood and most wind reports come with coordinates, so those dots sit at the place of a randomly chosen report. NOAA files heat, wildfire, drought, winter storm and cold reports by county or forecast zone, so we scatter those dots at random inside the state. Hurricanes are drawn as paths.</li>
           <li><b>Tornado dots:</b> where each tornado rated EF1 or stronger touched down. <b>Solid hurricane lines:</b> the path of each Atlantic hurricane that came ashore in the mainland US at hurricane strength. <b>Dashed lines:</b> Pacific hurricanes that NOAA's storm reports name as bringing rain, wind or waves to Hawaii or the western US. None of these crossed the US coast at hurricane strength, so they can't be picked the same way.</li>
         </ul>
         <h3>Sources</h3>
@@ -118,7 +124,7 @@
     </section>
     </div>
 
-    <div class="tab-panel" id="panel-q1" data-panel="q1" role="tabpanel" hidden>
+    <div class="part" id="q1">
     <header class="intro prose">
       <p class="q-number">Question 1</p>
       <h1>Is it happening more often?</h1>
@@ -150,7 +156,7 @@
       
     </header>
 
-      <div id="q1-call"></div>
+      <div id="q1-call" class="call" data-stop="Make your call"></div>
 
     <!-- Each .scrolly section: the chart stays pinned while the .step cards scroll past.
          When a card reaches the middle of the screen, main.js shows its data-step, spotlights the rows
@@ -175,7 +181,7 @@
           <div class="step" data-step="1" data-focus="tornado hurricane">
             <h3 class="step-title">This is the picture Side A shares</h3>
             <p>Here's everything on record. Notice how tornadoes jump in the early 1990s and never come back down, and how named storms pile up after 2000.</p>
-            <p class="so">Count everything, and it looks like a surge.</p>
+            <p class="so" data-tone="tornado">Count everything, and it looks like a surge.</p>
           </div>
           <div class="step" data-step="2">
             <h3 class="step-title">Now let's take out what changed in the counting</h3>
@@ -189,7 +195,7 @@
           <div class="step" data-step="2" data-focus="tornado">
             <h3 class="step-title">First, we gray out the weakest tornadoes</h3>
             <p>We keep the ones NOAA rates EF1 or stronger. That lets us compare decades without counting small tornadoes that only modern radar and more spotters would catch.</p>
-            <p class="so">Notice how much of the rise turns grey.</p>
+            <p class="so" data-tone="tornado">Notice how much of the rise turns grey.</p>
             <details class="more"><summary>Why is this fair?</summary>
               <p>NOAA rates every tornado in its database (F-scale, then the Enhanced Fujita scale from 2007).</p>
               <p><a href="https://sciencecouncil.noaa.gov/wp-content/uploads/2025/03/SoS_Tornado_and_Climate_Change_Sept_2023.pdf">NOAA's own analysis</a> finds that removing the weakest (EF0) tornadoes nearly erases the long-term rise, because reporting practices, population, public awareness and the Doppler radar network (installed 1992–1997) all made weak tornadoes easier to spot. NOAA also cautions that this does not rule out some real change from climate.</p>
@@ -198,7 +204,7 @@
           <div class="step" data-step="2" data-focus="hurricane">
             <h3 class="step-title">Next, the shortest storms</h3>
             <p>We gray out storms that stayed at tropical-storm strength for two days or less. Modern tools catch these. Older ones often missed them.</p>
-            <p class="so">This time, the rise since the 1980s is still there.</p>
+            <p class="so" data-tone="hurricane">This time, the rise since the 1980s is still there.</p>
             <details class="more"><summary>Why is this fair?</summary>
               <p>The National Hurricane Center records every storm's wind speed every six hours. We follow <a href="https://doi.org/10.1175/2009JCLI3034.1">Landsea et al. (2010)</a>, who found that almost all of the long-term rise in recorded storms comes from these short-lived ones.</p>
               <p>What's left still rises since the 1980s, and <a href="https://www.gfdl.noaa.gov/global-warming-and-hurricanes/">NOAA scientists</a> link that mainly to cleaner air (fewer aerosols) and natural cycles, not to better counting.</p>
@@ -212,10 +218,12 @@
           <div class="step" data-step="2" data-focus="wildfire acres">
             <h3 class="step-title">Wildfires start late, and that's on purpose</h3>
             <p>Official counts begin in 1983, because federal agencies didn't track fires the same way before then. So we leave the older years out and compare with the 1990s.</p>
-            <p class="so">Keep an eye on acres burned. That's where the change is.</p>
+            <p class="so" data-tone="acres">Keep an eye on acres burned. That's where the change is.</p>
           </div>
         </div>
       </section>
+
+      <div class="fig-notes"><p><b>Notes on this figure.</b> Each row has its own scale (counts can't share an axis). Bars alternate shade by decade; the dark line is the decade average. Grey = not recorded in this dataset: tornado records start 1950, EPA heat-wave data starts 1961 and comes only as decade averages, NIFC wildfire data starts 1983. NIFC's 1983–84 fire counts are far lower than later years; NIFC doesn't explain why, so treat them with caution. 2004 excludes North Carolina state lands (NIFC note). A 0 is a real zero (e.g. a season with no hurricanes), not missing data.</p></div>
 
     <section class="fig-head">
       <h2>Compared with the 1960s</h2>
@@ -226,6 +234,7 @@
       <div class="scrolly-graphic">
         <p class="fig-line"><span>Figure 3</span> % change, decade by decade</p>
           <div id="pct-chart" class="chart-container"></div>
+          <p class="fig-source">Source: EPA Climate Change Indicators, NOAA HURDAT2, NOAA SPC, NIFC</p>
       </div>
       <div class="scrolly-steps">
           <div class="step step-guide" data-step="1" data-callouts="pct-base pct-bar pct-base90">
@@ -239,17 +248,17 @@
           <div class="step" data-step="1" data-focus="wildfire acres">
             <h3 class="step-title">But wildfires break the pattern</h3>
             <p>There were 18% fewer fires a year in the 2010s than in the 1990s. Yet they burned 106% more acres.</p>
-            <p class="so">Fewer fires, twice the land.</p>
+            <p class="so" data-tone="acres">Fewer fires, twice the land.</p>
           </div>
           <div class="step" data-step="2" data-focus="tornado" data-callouts="pct-ghost">
             <h3 class="step-title">Gray out the weak tornadoes, and look what happens</h3>
             <p>With only EF1 and stronger, the rise since the 1960s drops from 77% to 9%.</p>
-            <p class="so">This means most of the tornado rise came from weak ones we got better at spotting.</p>
+            <p class="so" data-tone="tornado">This means most of the tornado rise came from weak ones we got better at spotting.</p>
           </div>
           <div class="step" data-step="2" data-focus="hurricane">
             <h3 class="step-title">Storms hold up better</h3>
             <p>Without the shortest storms, the rise goes from 35% to 29%.</p>
-            <p class="so">Better detection explains part of it, but not all of it.</p>
+            <p class="so" data-tone="hurricane">Better detection explains part of it, but not all of it.</p>
           </div>
           <div class="step" data-step="2" data-focus="heat wildfire acres">
             <h3 class="step-title">These three don't move at all</h3>
@@ -276,6 +285,8 @@
           </div>
         </div>
       </section>
+
+      <div class="fig-notes fig-notes-flip"><p><b>Notes on this figure.</b> Bars show average events per year in each decade, as % change from the 1960s. Wildfire rows are compared with the 1990s instead, because NIFC has no official data before 1983. Verdict uses the 2010s (last full decade); ±25% counts as roughly flat (our own threshold for readability, not a scientific test). 2020s (dashed) is partial: heat through 2023, the rest through 2025.</p></div>
 
     <section id="conclusion" class="conclusion prose">
       <h2>So who's right?</h2>
@@ -350,7 +361,6 @@
       </details>
     </section>
 
-    <a class="next-link" href="#q2">Next question: Why are costs rising?</a>
 
       <section id="methods" class="methods">
       <details class="fold"><summary>Methods &amp; sources</summary>
@@ -415,7 +425,7 @@
     </section>
     </div>
 
-    <div class="tab-panel" id="panel-q2" data-panel="q2" role="tabpanel" hidden>
+    <div class="part" id="q2">
       <header class="intro prose">
         <p class="q-number">Question 2</p>
         <h1>Why are costs rising?</h1>
@@ -443,7 +453,7 @@
         
       </header>
 
-      <div id="q2-call"></div>
+      <div id="q2-call" class="call" data-stop="Make your call"></div>
 
       <section class="fig-head">
         <h2>Where did the money go?</h2>
@@ -454,7 +464,6 @@
         <div class="scrolly-graphic">
           <p class="fig-line"><span>Figure 4</span> Average damage a year, 2000 to 2024</p>
           <div id="q2-chart" class="chart-container"><p class="loading">Loading data…</p></div>
-          <p class="chart-note"><b>Note:</b> Damage figures are estimates. Hurricane and wildfire costs count only disasters that cost $1 billion or more. Adjusted piles are in 2000s prices, with the 2000s number of homes. Storms that mainly hit US territories are not included, so Hurricane Maria (2017) is missing.</p>
           <p class="fig-source">Source: NOAA NCEI, U.S. Bureau of Labor Statistics, U.S. Census Bureau</p>
         </div>
         <div class="scrolly-steps">
@@ -465,27 +474,27 @@
           <div class="step" data-step="1" data-focus="wildfire hurricane">
             <h3 class="step-title">Look at those piles grow!</h3>
             <p>Hurricane damage averaged $27.2 billion a year in the 2000s and $72.5 billion in 2020–24. Wildfire went from $1.3 billion to $7.4 billion.</p>
-            <p class="so">Case closed? Not so fast.</p>
+            <p class="so" data-tone="hurricane">Case closed? Not so fast.</p>
           </div>
           <div class="step" data-step="2" data-callouts="q2-inflation">
             <h3 class="step-title">First, let's freeze the dollar</h3>
             <p>Prices rose about 49% between the 2000s and 2020–24. So we measure every pile in 2000s prices. Notice the squares that peel off.</p>
-            <p class="so">They were never extra damage, just smaller dollars.</p>
+            <p class="so" data-tone="hurricane">They were never extra damage, just smaller dollars.</p>
           </div>
           <div class="step step-roomy" data-step="3" data-callouts="q2-homes">
             <h3 class="step-title">Next, let's freeze the number of homes</h3>
             <p>The US had about 124 million homes in the 2000s and 144 million in 2020–24. Go back to the 2000s number, and more squares peel off.</p>
-            <p class="so">That's Side B's point: some of the "record" is just more stuff in the way.</p>
+            <p class="so" data-tone="hurricane">That's Side B's point: some of the "record" is just more stuff in the way.</p>
           </div>
           <div class="step" data-step="4" data-focus="hurricane" data-callouts="q2-big">
             <h3 class="step-title">One bad year can fill a pile</h3>
             <p>The darker squares are the single worst year. In the 2000s, 2005, the year of Katrina, makes up 61% of hurricane damage. In the 2010s, 2017, the year of Harvey and Irma, makes up 54%.</p>
-            <p class="so">So look at the whole record, not one year.</p>
+            <p class="so" data-tone="hurricane">So look at the whole record, not one year.</p>
           </div>
           <div class="step" data-step="5" data-focus="heat" data-callouts="q2-dot">
             <h3 class="step-title">Dollars miss the deadliest one</h3>
             <p>Heat barely gets a square, because it damages little property. But in NOAA's records it kills about 177 people a year, more than tornadoes (72) and hurricanes (75) combined.</p>
-            <p class="so">Costs measure property, not danger.</p>
+            <p class="so" data-tone="heat">Costs measure property, not danger.</p>
             <p class="step-note">The true number is higher. Heat deaths are often recorded as something else.</p>
           </div>
           <div class="step" data-step="5" data-focus="wildfire tornado hurricane">
@@ -494,6 +503,8 @@
           </div>
         </div>
       </section>
+
+      <div class="fig-notes fig-notes-flip"><p><b>Notes on this figure.</b> Damage figures are estimates. Hurricane and wildfire costs count only disasters that cost $1 billion or more. Adjusted piles are in 2000s prices, with the 2000s number of homes. Storms that mainly hit US territories are not included, so Hurricane Maria (2017) is missing.</p></div>
 
       <section class="conclusion prose">
         <h2>So who's right?</h2>
@@ -566,7 +577,6 @@
       </details>
     </section>
 
-      <a class="next-link" href="#q3">Next question: Was it worse in the past?</a>
 
       <section class="methods">
       <details class="fold"><summary>Methods &amp; sources</summary>
@@ -593,7 +603,7 @@
     </section>
     </div>
 
-    <div class="tab-panel" id="panel-q3" data-panel="q3" role="tabpanel" hidden>
+    <div class="part" id="q3">
       <header class="intro prose">
         <p class="q-number">Question 3</p>
         <h1>Was it worse in the past?</h1>
@@ -620,7 +630,7 @@
         
       </header>
 
-      <div id="q3-call"></div>
+      <div id="q3-call" class="call" data-stop="Make your call"></div>
 
       <section class="fig-head">
         <h2>How bad was each year?</h2>
@@ -631,7 +641,6 @@
         <div class="scrolly-graphic">
           <p class="fig-line"><span>Figure 5</span> US records, as far back as each one goes</p>
           <div id="q3-chart" class="chart-container"><p class="loading">Loading data…</p></div>
-          <p class="chart-note"><b>Note:</b> Each row has its own scale, so compare <em>when</em> the peaks happen, not how tall they are across rows. Faded bars can't be compared with today. A hollow dot marks a higher year from that faded period. Heat data ends in 2021.</p>
           <p class="fig-source">Source: EPA, Historical Statistics of the United States, NIFC, NOAA SPC, NOAA HURDAT2</p>
         </div>
         <div class="scrolly-steps">
@@ -642,22 +651,22 @@
           <div class="step" data-step="1">
             <h3 class="step-title">This chart is a favorite of Side B</h3>
             <p>In 1930, US records show 52 million acres burned. In 2015, the worst year in recent records, it was 10 million.</p>
-            <p class="so">It looks like the past was five times worse!</p>
+            <p class="so" data-tone="wildfire">It looks like the past was five times worse!</p>
           </div>
           <div class="step step-long" data-step="2" data-callouts="q3-faded q3-cut">
             <h3 class="step-title">Now let's fade out everything before 1983</h3>
             <p>Back then, federal fire agencies didn't track wildfires the way they do now. Notice that every one of the tall bars is on the faded side.</p>
-            <p class="so">This means we can't compare them with today.</p>
+            <p class="so" data-tone="wildfire">This means we can't compare them with today.</p>
           </div>
           <div class="step" data-step="2">
             <h3 class="step-title">How do we know? The two counts overlap</h3>
             <p>For 1983, the older records say 5.1 million acres burned. The official count says 1.3 million. Same country, same year.</p>
-            <p class="so">In the years we can compare, all ten of the worst have come since 2005.</p>
+            <p class="so" data-tone="wildfire">In the years we can compare, all ten of the worst have come since 2005.</p>
           </div>
           <div class="step" data-step="3" data-focus="heat" data-callouts="q3-solid">
             <h3 class="step-title">The 1930s heat was real</h3>
             <p>This index uses temperature records going back to 1895, so nothing fades. Notice the spike: 1936 is still the worst year on record.</p>
-            <p class="so">So Side B is partly right.</p>
+            <p class="so" data-tone="heat">So Side B is partly right.</p>
             <p class="step-note">The Dust Bowl years really were extreme. Drought and poor farming practices dried out the soil, which made the heat worse.</p>
           </div>
           <div class="step" data-step="3" data-focus="heat">
@@ -667,13 +676,13 @@
           <div class="step" data-step="4" data-focus="tornado" data-callouts="q3-hollow q3-filled">
             <h3 class="step-title">Strong tornadoes? We've seen more</h3>
             <p>They averaged about 42 a year from 1975 to 1999, and about 32 a year since 2000.</p>
-            <p class="so">That's not "unprecedented."</p>
+            <p class="so" data-tone="tornado">That's not "unprecedented."</p>
             <p class="step-note">We fade the years before 1975. Many of those tornadoes were rated later, from newspaper stories, which likely made them look stronger.</p>
           </div>
           <div class="step" data-step="4" data-focus="hurricane">
             <h3 class="step-title">Major hurricanes have come in clusters before</h3>
             <p>They hit the US mainland 10 times from 1941 to 1950, and 10 times from 2016 to 2025.</p>
-            <p class="so">The recent run is bad. It isn't the first one.</p>
+            <p class="so" data-tone="hurricane">The recent run is bad. It isn't the first one.</p>
           </div>
           <div class="step" data-step="5" data-callouts="q3-worst">
             <h3 class="step-title">Let's keep only the worst years</h3>
@@ -685,6 +694,8 @@
           </div>
         </div>
       </section>
+
+      <div class="fig-notes fig-notes-broad"><p><b>Notes on this figure.</b> Each row has its own scale, so compare <em>when</em> the peaks happen, not how tall they are across rows. Faded bars can't be compared with today. A hollow dot marks a higher year from that faded period. Heat data ends in 2021.</p></div>
 
       <section class="conclusion prose">
         <h2>So who's right?</h2>
@@ -757,7 +768,6 @@
       </details>
     </section>
 
-      <a class="next-link" href="#q4">Next question: Can we blame climate change?</a>
 
       <section class="methods">
       <details class="fold"><summary>Methods &amp; sources</summary>
@@ -782,7 +792,7 @@
     </section>
     </div>
 
-    <div class="tab-panel" id="panel-q4" data-panel="q4" role="tabpanel" hidden>
+    <div class="part" id="q4">
       <header class="intro prose">
         <p class="q-number">Question 4</p>
         <h1>Can we blame climate change?</h1>
@@ -809,7 +819,7 @@
         
       </header>
 
-      <div id="q4-call"></div>
+      <div id="q4-call" class="call" data-stop="Make your call"></div>
 
       <section class="fig-head">
         <h2>What have scientists tested?</h2>
@@ -830,7 +840,7 @@
           <div class="step" data-step="1" data-focus="heat wildfire hurricane">
             <h3 class="step-title">35 of the 38 studies point to climate change</h3>
             <p>They found it made the disaster more likely or more severe.</p>
-            <p class="so">That sounds like a clear win for Side A.</p>
+            <p class="so" data-tone="heat">That sounds like a clear win for Side A.</p>
           </div>
           <div class="step" data-step="1" data-focus="tornado">
             <h3 class="step-title">But look at the tornado row</h3>
@@ -843,7 +853,7 @@
           <div class="step" data-step="3" data-focus="heat hurricane" data-callouts="q4-year">
             <h3 class="step-title">This science is still young</h3>
             <p>Now let's line the studies up by year. The first one here came out in 2007, and most came after 2015.</p>
-            <p class="so">"You can't blame a single storm" was true twenty years ago. For heat and hurricanes, it's now partly out of date.</p>
+            <p class="so" data-tone="hurricane">"You can't blame a single storm" was true twenty years ago. For heat and hurricanes, it's now partly out of date.</p>
           </div>
           <div class="step" data-step="4" data-focus="heat wildfire">
             <h3 class="step-title">One event, or a pattern?</h3>
@@ -853,10 +863,12 @@
           <div class="step" data-step="5" data-focus="tornado" data-callouts="q4-often">
             <h3 class="step-title">About 1,200 tornadoes a year, and not one study</h3>
             <p>Tornadoes are too small and short-lived for climate models to simulate, so scientists can't run the test.</p>
-            <p class="so">Empty doesn't mean "no climate link." It means "not tested yet."</p>
+            <p class="so" data-tone="tornado">Empty doesn't mean "no climate link." It means "not tested yet."</p>
           </div>
         </div>
       </section>
+
+      <div class="fig-notes"><p><b>Notes on this figure.</b> "More likely / severe" covers a wide range. One study might find an event slightly more likely; another might find it many times more likely. The squares show the direction of each finding, not its size.</p></div>
 
       <section class="conclusion prose">
         <h2>So who's right?</h2>

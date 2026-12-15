@@ -74,6 +74,7 @@ TROPICAL = re.compile(r"(?:hurricane|tropical storm|tropical depression)(?![\s-]
 
 # The intro map also shows other kinds of extreme weather. Each report gets one kind.
 WIND = {"High Wind", "Strong Wind", "Thunderstorm Wind"}
+REPORTS_PER_DOT = 30   # the "everything at once" map; js/intro.js uses the same number
 HURRICANE_FORCE = 64  # knots (74 mph), NOAA's line for hurricane-force wind
 BIG_HAIL = 1.0        # inches, the National Weather Service's line for severe hail
 OTHER_KINDS = {
@@ -141,7 +142,7 @@ def latest_files():
 
 def storm_events():
     cols = ["YEAR", "STATE", "STATE_FIPS", "EVENT_TYPE", "DAMAGE_PROPERTY", "DAMAGE_CROPS",
-            "DEATHS_DIRECT", "INJURIES_DIRECT", "MAGNITUDE", "EPISODE_NARRATIVE"]
+            "DEATHS_DIRECT", "INJURIES_DIRECT", "MAGNITUDE", "EPISODE_NARRATIVE", "BEGIN_LAT", "BEGIN_LON"]
     parts = []
     for year, url in sorted(latest_files().items()):
         print(f"  {year} …", flush=True)
@@ -157,9 +158,11 @@ def storm_events():
         d["fips"] = pd.to_numeric(d.STATE_FIPS, errors="coerce").fillna(0).astype(int).map("{:02d}".format)
         d["state"] = d.STATE.str.title()
         d["year"] = year
+        d["lat"] = pd.to_numeric(d.BEGIN_LAT, errors="coerce")
+        d["lon"] = pd.to_numeric(d.BEGIN_LON, errors="coerce")
         # the hurricane descriptions name the storms, which map_pacific() needs
         d["story"] = d.EPISODE_NARRATIVE.where(d.disaster == "hurricane", "").fillna("")
-        parts.append(d[["year", "disaster", "damage", "deaths", "injuries", "fips", "state", "story"]])
+        parts.append(d[["year", "disaster", "damage", "deaths", "injuries", "fips", "state", "story", "lat", "lon"]])
     return pd.concat(parts)
 
 
@@ -188,6 +191,7 @@ def main():
     print("Downloading Storm Events (one file per year):")
     all_events = storm_events()
     map_intro(all_events)
+    map_dots(all_events)
     map_pacific(all_events)
     events = all_events[all_events.year.isin(YEARS) & all_events.disaster.isin(FOUR)]
     cpi = fred_yearly("CPIAUCSL")
@@ -274,6 +278,24 @@ def map_intro(events):
         col = f"{c}_events"
         print(f"- {c}: {out[col].sum():,} reports in {(out[col] > 0).sum()} states; most in "
               f"{', '.join(out.nlargest(3, col).state)}; none in {', '.join(out[out[col] == 0].state) or '-'}")
+
+
+def map_dots(events):
+    """Dots for the "everything at once" map: one for every REPORTS_PER_DOT reports of a kind in a state.
+
+    Only tornado, hail, flood and wind reports come with coordinates, so only those are written here, at
+    the place of a randomly chosen report. NOAA files the other kinds by area: js/intro.js scatters
+    their dots inside the state, using the counts in data/mapintro.csv.
+    """
+    recent = events[events.year.isin(MAP_YEARS) & events.disaster.isin(["tornado", "hail", "flood", "wind"])]
+    parts = []
+    for _, g in recent.groupby(["disaster", "fips"]):
+        placed = g[g.lat.between(17, 72) & g.lon.between(-180, -65)]
+        parts.append(placed.sample(min(len(placed), round(len(g) / REPORTS_PER_DOT)), random_state=1))
+    out = pd.concat(parts)[["disaster", "fips", "lat", "lon"]].round(2)
+    out.columns = ["kind", "fips", "lat", "lon"]
+    out.to_csv("data/dotsintro.csv", index=False)
+    print(f"\nWrote data/dotsintro.csv ({len(out):,} dots): {out.kind.value_counts().to_dict()}\n")
 
 
 def map_pacific(events):

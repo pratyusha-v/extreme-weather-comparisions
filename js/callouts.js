@@ -135,8 +135,8 @@ const CALLOUTS = {
     at: (r) => on(furthest(r, "rect.study", (d) => d.kind === "hurricane", (b) => -b.top), 0.5, 0.5) },
   "q4-year": { text: "Each column is the year a study came out", dx: -20, dy: -40,
     at: (r) => on(pick(r, "rect.study", (d) => d.kind === "hurricane" && d.pub === 2007), 0.5, 0) },
-  "q4-often": { text: "How often it happens in a year", dx: 40, dy: 0,
-    at: (r) => on(r.querySelector('.step-labels [data-row="tornado"] .q4-freq-caption'), 1.05, 0.3) }
+  "q4-often": { text: "How often it happens in a year", dx: -26, dy: 0,
+    at: (r) => on(r.querySelector('.step-labels [data-row="tornado"] .q4-freq-num'), -0.06, 0.5) }
 };
 
 // ---- Showing and hiding ----

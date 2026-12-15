@@ -202,7 +202,7 @@ export function createScoreboard(container, calls, answerKey, questionId) {
     );
     if (!isLast) return;
     const reset = el("button", { type: "button", className: "ew-link", textContent: "Clear my calls and play again" });
-    reset.addEventListener("click", () => { calls.reset(); location.hash = "#q1"; });
+    reset.addEventListener("click", () => { calls.reset(); document.getElementById("q1-call").scrollIntoView(); });
     board.append(el("div", { className: "ew-actions" }, reset));
   };
   calls.subscribe(render);

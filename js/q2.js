@@ -7,7 +7,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 const INK = "#222";
 const MUTED = "#6b6b6b";
 const MOVE = 900;          // ms
-const UNDER = 34;          // room below each row for its labels
+const UNDER = 46;          // room below each row for its labels
 const KEYS = ["heat", "wildfire", "tornado", "hurricane"];
 const ROWS = {
   heat: { label: "Heat waves", color: "#d6604d" },
@@ -117,7 +117,7 @@ function drawQ2(container, data, width) {
   const margin = { top: 40, right: 8, bottom: 16, left: 8 };
   const gapUnits = 1.6;                  // gap between groups, in squares
   const groups = 5;                      // three piles + two heaps
-  const maxHeight = Math.max(500, window.innerHeight - 170)   // leaves room for the note below;
+  const maxHeight = Math.max(500, window.innerHeight - 190)   // leaves room for the note below;
 
   // How many squares each pile and heap can need.
   const needs = rows.map((row) => {

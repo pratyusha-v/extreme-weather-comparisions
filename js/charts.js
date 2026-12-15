@@ -5,7 +5,8 @@ import { html } from "https://cdn.jsdelivr.net/npm/htl@0.3/+esm";
 import { config, yearRange } from "./data.js";
 
 // Wider label column when there's room, so the notes take fewer lines.
-const labelWidthFor = (width) => (width >= 760 ? 230 : 190);
+const labelWidthFor = (width) => (width >= 760 ? 250 : width >= 560 ? 190 : 0); // 0 = label above the chart (phones)
+const ROW_GAP = 26; // the space between rows, same as .chart-row padding in style.css
 
 // Row height that lets all rows fit in the window while the chart is pinned.
 // reserve = space for everything that isn't a row (caption, scoreboard, axis).
@@ -13,7 +14,7 @@ const fitRow = (viewport, reserve, count, min, max) =>
   Math.round(Math.max(min, Math.min(max, (viewport - reserve) / count)));
 
 // ---- One row of the count chart ----
-function countRow(s, { showX, step, chartWidth, height }) {
+function countRow(s, { step, chartWidth, height }) {
   const v = step === 1 ? "raw" : "clean";
   const rows = s.rows.map((d) => ({ ...d, x1: d.year, x2: d.end ?? d.year + 1 }));
   const recorded = rows.filter((d) => d.recorded);
@@ -43,14 +44,13 @@ function countRow(s, { showX, step, chartWidth, height }) {
   const when = (d) => (s.kind === "decade" ? d.decade : d.year);
   const num = d3.format(",.1~f");
 
-  const inset = s.kind === "decade" ? 3 : 0.5;
+  const inset = s.kind === "decade" ? 3 : chartWidth < 420 ? 0.2 : 0.5;
 
   return Plot.plot({
     width: chartWidth,
     height,
-    marginLeft: 48, marginRight: 20, marginTop: 12, marginBottom: showX ? 28 : 6,
-    x: { domain: [yearRange.start, yearRange.end + 1], label: null, axis: showX ? "bottom" : null,
-         ticks: d3.range(yearRange.start, yearRange.end + 2, 10), tickFormat: (d) => `${d}` },
+    marginLeft: 48, marginRight: 20, marginTop: 8, marginBottom: 2,
+    x: { domain: [yearRange.start, yearRange.end + 1], axis: null },
     y: { domain: [0, yMax], label: null, ticks: 3, grid: true, tickFormat: s.yFormat },
     marks: [
       // grey "Not recorded" bands
@@ -83,7 +83,7 @@ function countRow(s, { showX, step, chartWidth, height }) {
 }
 
 // ---- One row of the % chart ----
-function rowChart(s, { showX, step, chartWidth, yDomain, height }) {
+function rowChart(s, { step, chartWidth, yDomain, height }) {
   const fmt = (d) => `${d > 0 ? "+" : ""}${Math.round(d)}%`;
   const v = step === 1 ? "raw" : "clean"; // which number gets a label
   const shown = s.bars.filter((d) => Number.isFinite(d.raw));   // decades from the row's baseline on
@@ -91,12 +91,12 @@ function rowChart(s, { showX, step, chartWidth, yDomain, height }) {
   const missing = s.bars.filter((d) => !Number.isFinite(d.raw)).map((d) => d.decade);
   return Plot.plot({
     width: chartWidth,
-    height: showX ? height + 22 : height,
+    height,
     marginLeft: 48,
     marginRight: 20,
     marginTop: 16,
-    marginBottom: showX ? 28 : 6,
-    x: { domain: config.decades, label: null, axis: showX ? "bottom" : null, padding: 0.3 },
+    marginBottom: 12,
+    x: { domain: config.decades, axis: null, padding: 0.3 },
     y: { domain: yDomain, label: null, ticks: 3, tickFormat: fmt, grid: true },
     marks: [
       // raw bars: solid at step 1, a faint "ghost" afterwards so the drop is visible
@@ -119,14 +119,22 @@ function rowChart(s, { showX, step, chartWidth, yDomain, height }) {
       Plot.text([s.base], { x: (d) => d, y: 0, text: () => "baseline", dy: -7, fontSize: 10, fill: "#73716b" }),
       // decades with no comparable data (wildfire rows)
       Plot.text(missing.length ? [missing[Math.floor((missing.length - 1) / 2)]] : [], {
-        x: (d) => d, y: 0, text: () => "No official data before 1983", dy: -7, fontSize: 10, fill: "#73716b" })
+        x: (d) => d, y: 0, text: () => (chartWidth < 420 ? "No data before 1983" : "No official data before 1983"), dy: -7, fontSize: chartWidth < 420 ? 9 : 10, fill: "#73716b" })
     ]
   });
 }
 
+// ---- One axis under all the rows ----
+function axisRow(labelWidth, chartWidth, x) {
+  return html`<div class="chart-axis"><div style="flex:none;width:${labelWidth}px"></div>
+    ${Plot.plot({ width: chartWidth, height: 26, marginLeft: 48, marginRight: 20, marginTop: 2, marginBottom: 24,
+      x: { label: null, ...x }, marks: [Plot.axisX({ anchor: "bottom", tickSize: 4 })] })}
+  </div>`;
+}
+
 // ---- Shared row label column ----
 function rowLabel(s, step, labelWidth, chip = "") {
-  return html`<div class="row-label" style="width:${labelWidth}px">
+  return html`<div class="row-label" style=${labelWidth ? `width:${labelWidth}px` : ""}>
     <div class="row-name">${s.label} ${chip}</div>
     <div class="row-unit">${s.unit}</div>
     <div class="row-note">${step >= 2 ? s.cleanNote : ""}</div>
@@ -136,55 +144,33 @@ function rowLabel(s, step, labelWidth, chip = "") {
 // ---- Count chart (yearly counts, 1900–2025) ----
 export function countChart(countSeries, { step, width, viewport }) {
   const labelWidth = labelWidthFor(width);
-  const chartWidth = Math.max(320, width - labelWidth);
-  const height = fitRow(viewport, 168, countSeries.length, 106, 150);
-  const rows = countSeries.map((s) => html`<div class="chart-row" data-key=${s.key}>
-    ${rowLabel(s, step, labelWidth)}
-    ${countRow(s, { showX: true, step, chartWidth, height })}
-  </div>`);
-
-  return html`<figure class="chart">
-    ${rows}
-    <figcaption>
-      Each row has its own scale (counts can't share an axis). Bars alternate shade by decade; the dark line is the decade average.
-      Grey = not recorded in this dataset: tornado records start 1950, EPA heat-wave data starts 1961 and comes only as decade averages,
-      NIFC wildfire data starts 1983. NIFC's 1983–84 fire counts are far lower than later years; NIFC doesn't explain why, so treat them with caution.
-      2004 excludes North Carolina state lands (NIFC note).
-      A 0 is a real zero (e.g. a season with no hurricanes), not missing data.
-    </figcaption>
+  const chartWidth = Math.max(260, width - labelWidth);
+  const height = fitRow(viewport, 150, countSeries.length, 80 + ROW_GAP, 150 + ROW_GAP) - ROW_GAP;
+  const every = chartWidth < 420 ? 40 : 20;
+  return html`<figure class=${labelWidth ? "chart" : "chart chart-stacked"}>
+    ${countSeries.map((s) => html`<div class="chart-row" data-key=${s.key}>
+      ${rowLabel(s, step, labelWidth)}
+      ${countRow(s, { step, chartWidth, height })}
+    </div>`)}
+    ${axisRow(labelWidth, chartWidth, { type: "linear", domain: [yearRange.start, yearRange.end + 1],
+      ticks: d3.range(yearRange.start, yearRange.end + 2, every), tickFormat: (d) => `${d}` })}
   </figure>`;
 }
 
 // ---- % chart (decade averages vs the 1960s; wildfire rows vs the 1990s) ----
 export function pctChart(series, yDomain, { step, width, viewport }) {
   const labelWidth = labelWidthFor(width);
-  const chartWidth = Math.max(320, width - labelWidth);
-  const height = fitRow(viewport, 215, series.length, 92, 122);
+  const chartWidth = Math.max(260, width - labelWidth);
+  const height = fitRow(viewport, 150, series.length, 80 + ROW_GAP, 140 + ROW_GAP) - ROW_GAP;
   const chip = (s) => step === 3
     ? html`<span class="chip" style="background:${s.verdict === "Rising" ? s.color : "#e6e6e6"};color:${s.verdict === "Rising" ? "white" : "#333"}">
         ${s.verdict === "Rising" ? "↑" : s.verdict === "Falling" ? "↓" : "→"} ${s.verdict}</span>`
     : "";
-
-  const rows = series.map((s, i) => html`<div class="chart-row" data-key=${s.key}>
-    ${rowLabel(s, step, labelWidth, chip(s))}
-    ${rowChart(s, { showX: i === series.length - 1, step, chartWidth, yDomain, height })}
-  </div>`);
-
-  const scoreboard = html`<div class="scoreboard">
-    <b>Scoreboard:</b>
-    ${series.map((s) => html`<span>${s.label}: <b>${step === 3 ? s.verdict : "?"}</b></span>`)}
-  </div>`;
-
-  return html`<figure class="chart">
-    ${rows}
-    ${scoreboard}
-    <figcaption>
-      Bars show average events per year in each decade, as % change from the ${config.base}.
-      Wildfire rows are compared with the 1990s instead, because NIFC has no official data before 1983.
-      Verdict uses the ${config.verdictDecade} (last full decade); ±${config.threshold}% counts as roughly flat
-      (our own threshold for readability, not a scientific test).
-      ${config.partialDecade} (dashed) is partial: heat through 2023, the rest through 2025.
-      Sources: EPA Climate Change Indicators (heat waves), NOAA HURDAT2 (Atlantic storms), NOAA SPC (tornadoes), NIFC (wildfires); see Methods &amp; sources below.
-    </figcaption>
+  return html`<figure class=${labelWidth ? "chart" : "chart chart-stacked"}>
+    ${series.map((s) => html`<div class="chart-row" data-key=${s.key}>
+      ${rowLabel(s, step, labelWidth, chip(s))}
+      ${rowChart(s, { step, chartWidth, yDomain, height })}
+    </div>`)}
+    ${axisRow(labelWidth, chartWidth, { type: "band", domain: config.decades, padding: 0.3 })}
   </figure>`;
 }

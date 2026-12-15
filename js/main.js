@@ -1,4 +1,4 @@
-// Loads the data, tracks each chart's step, and handles the story tabs.
+// Loads the data, tracks each chart's step, and runs the line of dots at the top.
 import { loadAll, tornadoRows, hurricaneText } from "./data.js";
 import { countChart, pctChart } from "./charts.js";
 import { swapAnimated } from "./morph.js";
@@ -7,14 +7,41 @@ import { loadIntro, createIntro, bindHero } from "./intro.js";
 import { createCalls, createCallCard, createScoreboard, ANSWER_KEY, keyFromQ2 } from "./game.js";
 import { loadQ2, createQ2 } from "./q2.js";
 import { loadQ3, createQ3 } from "./q3.js";
+import { createProgress } from "./progress.js";
 import { loadStudies, createQ4Chart } from "./q4.js";
 
-// Pin a chart centred in the window (narrow screens pin it to the top, see style.css).
-function centrePinned(el) {
-  const graphic = el.closest(".scrolly-graphic");
-  graphic.style.top = window.innerWidth > 900
-    ? `${Math.max(8, (window.innerHeight - graphic.offsetHeight) / 2)}px` : "";
+const state = {}; // chart name -> what its active card asks for
+
+// Height left for a chart under the line of dots at the top.
+const nav = document.querySelector(".progress");
+const room = () => window.innerHeight - nav.offsetHeight;
+
+// Pin a figure centred in that space. A figure taller than the space (small windows, phones) starts
+// at the top, and slides up when the active card talks about a row that would be cut off.
+const FOCUS_ROWS = (key) => `[data-key="${key}"], [data-row="${key}"], .q2-${key}, .q3-${key}`;
+function pin(graphic) {
+  const name = graphic.closest(".scrolly").dataset.chart;
+  const wide = window.innerWidth > 900, gap = wide ? 12 : 0;
+  const spare = room() - graphic.offsetHeight;
+  let top = gap;
+  if (spare >= gap * 2) {
+    // Q4 sits higher, to leave room for the study details that open under it
+    if (wide) top = name === "q4" ? Math.min(spare / 2, Math.max(14, (window.innerHeight - 800) * 0.35)) : spare / 2;
+  } else if (graphic.querySelector(".q4-detail:not(.is-empty)")) {
+    top = spare - gap; // show the open study details
+  } else {
+    const box = graphic.getBoundingClientRect();
+    const rows = (state[name]?.focus ?? []).flatMap((key) => [...graphic.querySelectorAll(FOCUS_ROWS(key))])
+      .map((el) => el.getBoundingClientRect()).filter((r) => r.height);
+    if (rows.length) {
+      const middle = (Math.min(...rows.map((r) => r.top)) + Math.max(...rows.map((r) => r.bottom))) / 2 - box.top;
+      top = Math.min(gap, Math.max(spare - gap, room() / 2 - middle));
+    } else if (name === "q2") top = spare - gap; // the hurricane piles at the bottom are the biggest
+  }
+  graphic.style.top = `${Math.round(nav.offsetHeight + top)}px`;
 }
+const resized = new ResizeObserver((entries) => entries.forEach((e) => pin(e.target)));
+document.querySelectorAll(".scrolly:not(.scrolly-intro) .scrolly-graphic").forEach((g) => resized.observe(g));
 
 // ---- Q1 charts: Plot charts redrawn per step, animated with morph.js ----
 function plotChart(el, build) {
@@ -24,13 +51,12 @@ function plotChart(el, build) {
   const spotlight = (keys) => el.querySelectorAll(".chart-row").forEach((row) =>
     row.classList.toggle("is-dim", keys.length > 0 && !keys.includes(row.dataset.key)));
   const draw = (animate) => {
-    if (!data || !el.offsetParent) return; // not loaded yet, or in a hidden tab
-    swapAnimated(el, build(data, step, el.clientWidth, window.innerHeight), { animate });
+    if (!data) return; // not loaded yet
+    swapAnimated(el, build(data, step, el.clientWidth, room()), { animate });
     spotlight(shownFocus);         // the rows are new: start from how the old ones looked
     el.getBoundingClientRect();
     spotlight(focus);              // then fade to the new spotlight
     shownFocus = focus;
-    centrePinned(el);
   };
   return {
     setData(d) { data = d; draw(false); },
@@ -44,63 +70,45 @@ function plotChart(el, build) {
 }
 
 const charts = {
-  intro: null, // created the first time the intro is open
+  intro: null, // these are created once their data has loaded
   count: plotChart(document.getElementById("count-chart"),
     (d, step, width, viewport) => countChart(d.countSeries, { step, width, viewport })),
   pct: plotChart(document.getElementById("pct-chart"),
     (d, step, width, viewport) => pctChart(d.series, d.yDomain, { step, width, viewport })),
-  q2: null, // q2 and q3 are created the first time their tab is open
+  q2: null,
   q3: null,
-  q4: null  // created once the studies are loaded
+  q4: null
 };
 
 // ---- Q2 and Q3 ----
-// Both are built the first time their tab is open, because they need a real width.
-function lazyChart(name, load, create) {
+async function loadChart(name, data, create) {
   const el = document.getElementById(`${name}-chart`);
-  let loading = null;
-  return async function ensure() {
-    if (charts[name] || !el.offsetParent) return;
-    try {
-      loading ??= load();
-      const data = await loading;
-      if (charts[name] || !el.offsetParent) return; // tab was switched while loading
-      el.replaceChildren();
-      const chart = create(el, data);
-      charts[name] = {
-        setState: chart.setState,
-        resize() {
-          if (!el.offsetParent) return;
-          chart.redraw();
-          centrePinned(el);
-        }
-      };
-      centrePinned(el);
-      apply(name);
-    } catch (err) {
-      console.error(err);
-      el.textContent = `Couldn't load the data (${err.message}).`;
-    }
-  };
+  try {
+    const loaded = await data;
+    el.replaceChildren();
+    const chart = create(el, loaded);
+    charts[name] = {
+      setState: chart.setState,
+      resize() { chart.redraw(); }
+    };
+    apply(name);
+  } catch (err) {
+    console.error(err);
+    el.textContent = `Couldn't load the data (${err.message}).`;
+  }
 }
 
-let q2Loading = null;
-const q2Data = () => (q2Loading ??= loadQ2("data/")); // the scoreboard needs it too
-const ensureQ2 = lazyChart("q2", q2Data, createQ2);
-const ensureQ3 = lazyChart("q3",
-  () => loadQ3("data/", { tornadoRaw: tornadoRows(), hurricaneText: hurricaneText() }), createQ3);
+const q2Data = loadQ2("data/"); // the scoreboard needs it too
+loadChart("q2", q2Data, createQ2);
+loadChart("q3", loadQ3("data/", { tornadoRaw: tornadoRows(), hurricaneText: hurricaneText() }), createQ3);
 
 // ---- Intro map ----
-let introLoading = null;
-async function ensureIntro() {
+(async function startIntro() {
   const el = document.getElementById("intro-map");
-  if (charts.intro || !el.offsetParent) return;
   try {
-    const data = await (introLoading ??= loadIntro("data/"));
-    if (charts.intro || !el.offsetParent) return;
-    const intro = createIntro(el, data);
+    const intro = createIntro(el, await loadIntro("data/"));
     const onScroll = bindHero(document.getElementById("hero"), intro,
-      document.getElementById("hero-title"), document.getElementById("intro-note"));
+      document.getElementById("hero-title"), document.querySelector(".intro-notes"));
     charts.intro = {
       setState: intro.setState,
       resize() { intro.redraw(); onScroll(); }
@@ -112,12 +120,12 @@ async function ensureIntro() {
     console.error(err);
     if (!charts.intro) el.textContent = `Couldn't load the map (${err.message}).`;
   }
-}
+})();
 
 // ---- Make your call ----
 const calls = createCalls();
 for (const id of ["q1", "q2", "q3", "q4"]) createCallCard(document.getElementById(`${id}-call`), id, calls);
-q2Data().then((data) => {
+q2Data.then((data) => {
   const key = { ...ANSWER_KEY, q2: keyFromQ2(data) };
   for (const id of ["q1", "q2", "q3", "q4"]) createScoreboard(document.getElementById(`${id}-result`), calls, key, id);
 }).catch((err) => {
@@ -131,7 +139,6 @@ q2Data().then((data) => {
 //   data-focus      rows to spotlight (the others fade back); leave out for all rows
 //   data-callouts   labels that point at the chart (see callouts.js)
 // A card takes over when it crosses the middle of the screen.
-const state = {}; // chart name -> what its active card asks for
 const words = (text) => (text ?? "").split(" ").filter(Boolean);
 const SETTLE = 1600; // ms a chart needs to finish moving before callouts point at it
 
@@ -142,6 +149,7 @@ function apply(name) {
   chart.shown = want.step;
   chart.setState(want.step, want.focus);
   const graphic = document.querySelector(`.scrolly[data-chart="${name}"] .scrolly-graphic`);
+  if (name !== "intro") pin(graphic);
   showCallouts(graphic, want.callouts, moves ? SETTLE : 300);
 }
 
@@ -159,37 +167,34 @@ const observer = new IntersectionObserver((entries) => {
 
 document.querySelectorAll(".scrolly .step, #hero").forEach((card) => observer.observe(card));
 
-// ---- Tabs (for testing each story on its own) ----
-const tabs = [...document.querySelectorAll(".tabs [data-tab]")];
-const panels = [...document.querySelectorAll(".tab-panel")];
-
-function showTab(name) {
-  if (!panels.some((p) => p.dataset.panel === name)) name = "intro";
-  panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
-  tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
-  window.scrollTo(0, 0);
-  // back at the top of a story: put its charts back to the start, with nothing pointed out
-  document.querySelectorAll(`#panel-${name} .scrolly`).forEach((section) => {
+// ---- The line of dots at the top ----
+// Jumping into a part puts its charts back to the start, so they match the text you land on.
+function resetPart(name) {
+  document.querySelectorAll(`#${name} .scrolly`).forEach((section) => {
     section.querySelectorAll(".step").forEach((s) => s.classList.remove("is-active"));
     const chart = section.dataset.chart;
     if (!state[chart]) return;
     state[chart] = { step: +(section.dataset.first ?? 1), focus: [], callouts: [] };
     apply(chart);
   });
-  // charts in a tab that was hidden have no width yet: draw them now
-  requestAnimationFrame(() => {
-    Object.values(charts).forEach((c) => c?.resize());
-    ensureIntro();
-    ensureQ2();
-    ensureQ3();
-  });
 }
+createProgress(nav, [["intro", "Intro"], ["q1", "More often?"], ["q2", "Why are costs rising?"],
+  ["q3", "Worse in the past?"], ["q4", "Can we blame climate?"]]
+  .map(([name, label]) => ({ name, label, el: document.getElementById(name) })), { onJump: resetPart });
 
-// A reload starts at the top, like a tab switch. Otherwise it could land between two
-// cards, where no step is active and the chart would not match the text.
+// A reload starts at the top (or at the part named in the link). Otherwise it could land between
+// two cards, where no step is active and the chart would not match the text.
 history.scrollRestoration = "manual";
-window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
-showTab(location.hash.slice(1) || "intro");
+const linked = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+if (linked) {
+  // the page grows while fonts and charts load, so keep landing on the part until the reader takes over
+  const land = new ResizeObserver(() => linked.scrollIntoView());
+  land.observe(document.body);
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+    window.addEventListener(type, () => land.disconnect(), { once: true, passive: true });
+  }
+  setTimeout(() => land.disconnect(), 15000);
+}
 
 // ---- Resize: redraw at the new width, no animation ----
 let resizeTimer;
@@ -201,6 +206,7 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     Object.values(charts).forEach((c) => c?.resize());
+    document.querySelectorAll(".scrolly:not(.scrolly-intro) .scrolly-graphic").forEach(pin);
     redrawCallouts();
   }, 150);
 });

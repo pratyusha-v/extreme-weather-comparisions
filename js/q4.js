@@ -79,8 +79,9 @@ export async function loadStudies(url = "data/attribution_studiesq4.csv") {
 // ---- Layout ----
 const LABEL_W = 170;          // left column: row names
 const ROOMY = window.innerWidth > 900 && window.innerHeight >= 700;
-const S = ROOMY ? 17 : 14, G = 3, P = S + G; // square size, gap, pitch
+const S = ROOMY ? 15 : 14, G = 3, P = S + G; // square size, gap, pitch
 const TOP = 12, BELOW = 30, AXIS = 6;
+const ROW_MIN = 46;           // shortest a row can be, so neighbours never touch
 const YEARS = d3.range(2007, 2025);
 const GHOSTS = 10;            // dashed placeholder squares in the empty tornado row
 const STACK_LABEL_MIN = 3;    // label stacks with at least this many studies ("Harvey ×6")
@@ -92,14 +93,15 @@ const byYear = (a, b) => d3.ascending(a.pub ?? 9999, b.pub ?? 9999);
 // Positions for every square at every step. Each item: x, level (0 = bottom of the row), size.
 // Rows are bottom-aligned, so stacks grow upward and the row's height can be reserved once.
 function computeLayout(studies, width) {
-  const x0 = LABEL_W;
-  const A = Math.max(320, width - x0 - 8);
-  const cols = Math.max(8, Math.min(20, Math.floor((A - 150) / P)));
-  const numX = x0 + cols * P + 28;
+  const phone = width < 480;
+  const x0 = phone ? 100 : LABEL_W;
+  const A = Math.max(200, width - x0 - 8);
+  const cols = phone ? 7 : Math.max(8, Math.min(20, Math.floor((A - 150) / P)));
+  const numX = x0 + cols * P + (phone ? 12 : 28);
   const colW = Math.min(40, A / (YEARS.length + 2));
   const s3 = Math.max(6, Math.min(S, Math.floor(colW - 3)));
-  const c4 = 8;
-  const xTrend = x0 + c4 * P + 56;
+  const c4 = phone ? 5 : 8;
+  const xTrend = x0 + c4 * P + (phone ? 34 : 56);
   const byKind = d3.group(studies, (d) => d.kind);
 
   function arrange(step, list) {
@@ -117,7 +119,7 @@ function computeLayout(studies, width) {
       let cursor = x0;
       for (const [name, g] of groups) {
         const big = g.length >= STACK_LABEL_MIN;
-        const slot = big ? 72 : P;
+        const slot = big ? (phone ? 60 : 72) : P;
         const x = cursor + (slot - S) / 2;
         [...g].sort(byYear).forEach((d, level) => items.push({ id: d.id, x, level, s: S }));
         if (big) labels.push({ x: cursor + slot / 2, text: `${name} ×${g.length}`, anchor: "middle" });
@@ -135,7 +137,7 @@ function computeLayout(studies, width) {
       waffle(tr, xTrend, c4);
       if (list.length) {
         labels.push({ x: x0, text: `One event · ${ev.length}`, anchor: "start" });
-        labels.push({ x: xTrend, text: `Trend over years · ${tr.length}`, anchor: "start" });
+        labels.push({ x: xTrend, text: `${phone ? "Trend" : "Trend over years"} · ${tr.length}`, anchor: "start" });
       }
     }
     const levels = d3.max(items, (d) => d.level + 1) ?? 1;
@@ -152,13 +154,13 @@ function computeLayout(studies, width) {
   const bands = {};
   let y = 0;
   for (const row of ROWS) {
-    const maxH = Math.max(P, ...[1, 2, 3, 4, 5].map((st) => steps[st][row.key].height));
+    const maxH = Math.max(ROW_MIN, ...[1, 2, 3, 4, 5].map((st) => steps[st][row.key].height));
     bands[row.key] = { top: y, baseline: y + TOP + maxH, count: byKind.get(row.key)?.length ?? 0 };
     y = bands[row.key].baseline + BELOW;
   }
 
   const tb = bands.tornado.baseline;
-  const ghosts = d3.range(GHOSTS).map((i) => ({ x: x0 + i * P, y: tb - P, s: S }));
+  const ghosts = d3.range(phone ? cols : GHOSTS).map((i) => ({ x: x0 + i * P, y: tb - P, s: S }));
 
   return { width, height: y + AXIS, x0, numX, colW, steps, bands, ghosts };
 }
@@ -193,8 +195,6 @@ export function createQ4Chart(container, studies) {
   const gStepLabels = svg.append("g");
 
   const tip = root.append("div").attr("class", "q4-tip").style("opacity", 0);
-  root.append("p").attr("class", "q4-note").html(
-    `<b>Note:</b> "More likely / severe" covers a wide range. One study might find an event slightly more likely; another might find it many times more likely. The squares show the direction of each finding, not its size.`);
   const panel = root.append("div").attr("class", "q4-detail");
 
   let layout = null, step = null, pinned = null, revealed = false;
@@ -290,8 +290,8 @@ export function createQ4Chart(container, studies) {
       ticks.push({ x: layout.x0 + (YEARS.length + 1) * layout.colW + layout.colW / 2, t: "n.d." });
       gl.selectAll("text.q4-axis").data(ticks).join("text").attr("class", "q4-axis")
         .attr("x", (d) => d.x).attr("y", b.baseline + 16).attr("text-anchor", "middle").text((d) => d.t);
-      gl.append("text").attr("class", "q4-empty-note").attr("data-row", "tornado").attr("x", layout.x0 + GHOSTS * P + 12).attr("y", tb - P / 2 + 1)
-        .text("No studies to place on the timeline.");
+      gl.append("text").attr("class", "q4-empty-note").attr("data-row", "tornado").attr("x", layout.x0 + layout.ghosts.length * P + 12).attr("y", tb - P / 2 + 1)
+        .text(layout.width < 480 ? "No studies" : "No studies to place on the timeline.");
     }
     if (s === 5) {
       for (const row of ROWS) {
@@ -303,8 +303,8 @@ export function createQ4Chart(container, studies) {
           f.caption.forEach((line, i) => t.append("tspan").attr("x", 0).attr("dy", i ? 13 : 0).text(line));
         };
         if (f.value == null) { caption(-10); continue; }
-        const num = g.append("text").attr("class", "q4-freq-num").attr("y", -20).attr("fill", row.color);
-        caption(-4);
+        const num = g.append("text").attr("class", "q4-freq-num").attr("y", -36).attr("fill", row.color);
+        caption(-19);
         const fmt = (v) => `≈${d3.format(",")(v)}`;
         if (!anim) { num.text(fmt(f.value)); continue; }
         num.text(fmt(0));
@@ -371,10 +371,10 @@ export function createQ4Chart(container, studies) {
     panel.append("button").attr("class", "q4-close").attr("aria-label", "Close").text("×").on("click", () => pin(null));
     panel.append("p").attr("class", "q4-detail-kicker").text(`${rowOf[d.kind].label} · ${d.period} · published ${d.pub ?? "n.d."} · ${d.focus === "Trend" ? "trend study" : "single-event study"}`);
     panel.append("h4").text(d.name);
-    panel.append("p").attr("class", "q4-detail-outcome").text(d.outcomeLabel);
+    const outcome = panel.append("p").attr("class", "q4-detail-outcome").text(d.outcomeLabel);
+    if (d.link) outcome.append("a").attr("href", d.link).attr("target", "_blank").attr("rel", "noopener").text("Read the study ↗");
     if (d.summary && d.summary !== "NA") panel.append("p").attr("class", "q4-detail-summary").text(d.summary);
     panel.append("p").attr("class", "q4-detail-cite").text(d.citation);
-    if (d.link) panel.append("a").attr("href", d.link).attr("target", "_blank").attr("rel", "noopener").text("Read the study ↗");
   }
 
   // ---- public API ----
