@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Is extreme weather getting worse?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..600&family=Source+Sans+3:ital,wght@0,400..700;1,400..700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -25,10 +28,18 @@
             <h1>Is extreme weather getting worse?</h1>
             <p>It depends on who you ask, and which disaster you mean.</p>
             <p class="hero-hint">Scroll to begin <span aria-hidden="true">↓</span></p>
+            <nav class="hero-index" aria-label="The four questions">
+              <a href="#q1"><span>Question 1</span>Is it happening more often?</a>
+              <a href="#q2"><span>Question 2</span>Why are costs rising?</a>
+              <a href="#q3"><span>Question 3</span>Was it worse in the past?</a>
+              <a href="#q4"><span>Question 4</span>Can we blame climate change?</a>
+            </nav>
           </div>
           <div class="scrolly-graphic">
-            <div id="intro-map"></div>
+            <p class="fig-line"><span>Figure 1</span> Where extreme weather hits</p>
+          <div id="intro-map"></div>
             <p class="chart-note" id="intro-note"><b>Note:</b> This map shows where, not how often or whether things are getting worse. NOAA logs a report for each county or forecast zone an event touches, so one big storm can create many reports. Shading shows where reports came from, not how many separate disasters there were.</p>
+          <p class="fig-source">Source: NOAA Storm Events Database, NOAA SPC, NOAA HURDAT2, U.S. Census Bureau</p>
           </div>
         </div>
         <div class="scrolly-steps">
@@ -145,14 +156,16 @@
          When a card reaches the middle of the screen, main.js shows its data-step, spotlights the rows
          in data-focus, and fades in the labels named in data-callouts (see js/callouts.js). -->
 
-    <section>
+    <section class="fig-head">
       <h2>How many, year by year?</h2>
       <p>Actual counts per year, 1900–2025.</p>
     </section>
 
     <section class="scrolly" data-chart="count">
       <div class="scrolly-graphic">
-        <div id="count-chart" class="chart-container"><p class="loading">Loading data (the tornado file is about 9&nbsp;MB)…</p></div>
+        <p class="fig-line"><span>Figure 2</span> Actual counts per year, 1900–2025</p>
+          <div id="count-chart" class="chart-container"><p class="loading">Loading data (the tornado file is about 9&nbsp;MB)…</p></div>
+          <p class="fig-source">Source: EPA, NOAA SPC, NOAA HURDAT2, NIFC</p>
       </div>
       <div class="scrolly-steps">
           <div class="step step-guide" data-step="1" data-callouts="count-grey count-average count-year count-scale">
@@ -204,14 +217,15 @@
         </div>
       </section>
 
-    <section>
+    <section class="fig-head">
       <h2>Compared with the 1960s</h2>
       <p>The same data as a % change, decade by decade, so the shapes can be compared directly. Wildfires start from the 1990s.</p>
     </section>
 
-    <section class="scrolly" data-chart="pct">
+    <section class="scrolly scrolly-flip" data-chart="pct">
       <div class="scrolly-graphic">
-        <div id="pct-chart" class="chart-container"></div>
+        <p class="fig-line"><span>Figure 3</span> % change, decade by decade</p>
+          <div id="pct-chart" class="chart-container"></div>
       </div>
       <div class="scrolly-steps">
           <div class="step step-guide" data-step="1" data-callouts="pct-base pct-bar pct-base90">
@@ -431,15 +445,17 @@
 
       <div id="q2-call"></div>
 
-      <section>
+      <section class="fig-head">
         <h2>Where did the money go?</h2>
         <p>Average damage a year from heat waves, wildfire, tornadoes and hurricanes in the US, from 2000 to 2024. Each square is $1 billion a year.</p>
       </section>
 
-      <section class="scrolly" data-chart="q2">
+      <section class="scrolly scrolly-flip" data-chart="q2">
         <div class="scrolly-graphic">
+          <p class="fig-line"><span>Figure 4</span> Average damage a year, 2000 to 2024</p>
           <div id="q2-chart" class="chart-container"><p class="loading">Loading data…</p></div>
           <p class="chart-note"><b>Note:</b> Damage figures are estimates. Hurricane and wildfire costs count only disasters that cost $1 billion or more. Adjusted piles are in 2000s prices, with the 2000s number of homes. Storms that mainly hit US territories are not included, so Hurricane Maria (2017) is missing.</p>
+          <p class="fig-source">Source: NOAA NCEI, U.S. Bureau of Labor Statistics, U.S. Census Bureau</p>
         </div>
         <div class="scrolly-steps">
           <div class="step step-guide" data-step="1" data-callouts="q2-part q2-period q2-square">
@@ -606,15 +622,17 @@
 
       <div id="q3-call"></div>
 
-      <section>
+      <section class="fig-head">
         <h2>How bad was each year?</h2>
         <p>US records for four kinds of disaster, as far back as each one goes. Each row has its own scale, so compare <em>when</em> the peaks happen, not how tall they are.</p>
       </section>
 
-      <section class="scrolly" data-chart="q3">
+      <section class="scrolly scrolly-broad" data-chart="q3">
         <div class="scrolly-graphic">
+          <p class="fig-line"><span>Figure 5</span> US records, as far back as each one goes</p>
           <div id="q3-chart" class="chart-container"><p class="loading">Loading data…</p></div>
           <p class="chart-note"><b>Note:</b> Each row has its own scale, so compare <em>when</em> the peaks happen, not how tall they are across rows. Faded bars can't be compared with today. A hollow dot marks a higher year from that faded period. Heat data ends in 2021.</p>
+          <p class="fig-source">Source: EPA, Historical Statistics of the United States, NIFC, NOAA SPC, NOAA HURDAT2</p>
         </div>
         <div class="scrolly-steps">
           <div class="step step-guide" data-step="1" data-callouts="q3-bar">
@@ -793,14 +811,16 @@
 
       <div id="q4-call"></div>
 
-      <section>
+      <section class="fig-head">
         <h2>What have scientists tested?</h2>
         <p>We collected every attribution study about US heat waves, wildfires, tornadoes and hurricanes in Carbon Brief's database, 38 in all. Each square is one study. Click any square to read it yourself.</p>
       </section>
 
       <section class="scrolly scrolly-q4" data-chart="q4">
         <div class="scrolly-graphic">
+          <p class="fig-line"><span>Figure 6</span> Attribution studies, by disaster</p>
           <div id="q4-chart" class="chart-container"><p class="loading">Loading studies…</p></div>
+          <p class="fig-source">Source: Carbon Brief; Q1 sources for how often each disaster happens</p>
         </div>
         <div class="scrolly-steps">
           <div class="step step-guide" data-step="1" data-callouts="q4-square q4-none q4-empty q4-inconclusive">

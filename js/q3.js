@@ -112,7 +112,7 @@ export function createQ3(container, rows) {
   function build() {
     if (!container.clientWidth) return;   // hidden tab: keep the last drawing
     width = container.clientWidth;
-    const rowHeight = Math.max(125, Math.min(164, (window.innerHeight - 120) / rows.length));
+    const rowHeight = Math.max(125, Math.min(164, (window.innerHeight - 180) / rows.length));
     view = drawQ3(container, rows, width, rowHeight);
     view.update(step, 0, focus);
   }
@@ -176,14 +176,14 @@ function drawQ3(container, rows, width, rowHeight) {
     g.append("g").selectAll("line").data(tickYears).join("line")
       .attr("x1", middle).attr("x2", middle)
       .attr("y1", plotTop).attr("y2", plotBottom)
-      .attr("stroke", "#eee");
+      .attr("stroke", "#e4e2db");
 
     const title = g.append("text").attr("x", 0).attr("y", 14).attr("font-size", 15).attr("fill", INK);
-    title.append("tspan").attr("font-weight", 700).text(row.label);
+    title.append("tspan").attr("class", "q3-name").text(row.label);
     title.append("tspan").attr("dx", 8).attr("font-size", 12).attr("fill", MUTED).text(row.unit);
 
     g.append("g")
-      .attr("class", "q3-fade-at-5")
+      .attr("class", "q3-fade-at-5 q3-ticks")
       .attr("transform", `translate(${margin.left - 4},0)`)
       .call(d3.axisLeft(y).ticks(3).tickSize(0).tickPadding(4).tickFormat(row.axisFormat))
       .call((a) => a.select(".domain").remove())
@@ -243,7 +243,7 @@ function drawQ3(container, rows, width, rowHeight) {
       .attr("font-size", 12)
       .attr("font-weight", (d) => (d.solid ? 700 : 400))
       .attr("fill", (d) => (d.solid ? INK : MUTED))
-      .attr("stroke", "white").attr("stroke-width", 4).attr("paint-order", "stroke")
+      .attr("stroke", "#f8f7f3").attr("stroke-width", 4).attr("paint-order", "stroke")
       .text((d) => `${d.year}: ${row.valueLabel(d.value)}`);
 
     // step 5: worst-year dots start on top of their bars, then drop to the baseline

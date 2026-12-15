@@ -54,8 +54,8 @@ function countRow(s, { showX, step, chartWidth, height }) {
     y: { domain: [0, yMax], label: null, ticks: 3, grid: true, tickFormat: s.yFormat },
     marks: [
       // grey "Not recorded" bands
-      Plot.rect(gaps, { x1: "x1", x2: "x2", y1: 0, y2: yMax, fill: "#f1f1f1" }),
-      Plot.text(gaps, { x: (d) => (d.x1 + d.x2) / 2, y: yMax / 2, text: () => "Not recorded", fill: "#999", fontSize: 11 }),
+      Plot.rect(gaps, { x1: "x1", x2: "x2", y1: 0, y2: yMax, fill: "#eae8e1" }),
+      Plot.text(gaps, { x: (d) => (d.x1 + d.x2) / 2, y: yMax / 2, text: () => "Not recorded", fill: "#73716b", fontSize: 11 }),
 
       // raw bars: decade-shaded at step 1, grey ghost after
       Plot.rectY(recorded, {
@@ -116,10 +116,10 @@ function rowChart(s, { showX, step, chartWidth, yDomain, height }) {
       Plot.ruleY([0]),
       Plot.text(labelled.filter((d) => d[v] >= 0), { x: "decade", y: v, text: (d) => fmt(d[v]), dy: -7, fontSize: 10 }),
       Plot.text(labelled.filter((d) => d[v] < 0), { x: "decade", y: v, text: (d) => fmt(d[v]), dy: 8, fontSize: 10 }),
-      Plot.text([s.base], { x: (d) => d, y: 0, text: () => "baseline", dy: -7, fontSize: 10, fill: "#888" }),
+      Plot.text([s.base], { x: (d) => d, y: 0, text: () => "baseline", dy: -7, fontSize: 10, fill: "#73716b" }),
       // decades with no comparable data (wildfire rows)
       Plot.text(missing.length ? [missing[Math.floor((missing.length - 1) / 2)]] : [], {
-        x: (d) => d, y: 0, text: () => "No official data before 1983", dy: -7, fontSize: 10, fill: "#999" })
+        x: (d) => d, y: 0, text: () => "No official data before 1983", dy: -7, fontSize: 10, fill: "#73716b" })
     ]
   });
 }
@@ -137,7 +137,7 @@ function rowLabel(s, step, labelWidth, chip = "") {
 export function countChart(countSeries, { step, width, viewport }) {
   const labelWidth = labelWidthFor(width);
   const chartWidth = Math.max(320, width - labelWidth);
-  const height = fitRow(viewport, 120, countSeries.length, 106, 150);
+  const height = fitRow(viewport, 168, countSeries.length, 106, 150);
   const rows = countSeries.map((s) => html`<div class="chart-row" data-key=${s.key}>
     ${rowLabel(s, step, labelWidth)}
     ${countRow(s, { showX: true, step, chartWidth, height })}
@@ -159,7 +159,7 @@ export function countChart(countSeries, { step, width, viewport }) {
 export function pctChart(series, yDomain, { step, width, viewport }) {
   const labelWidth = labelWidthFor(width);
   const chartWidth = Math.max(320, width - labelWidth);
-  const height = fitRow(viewport, 170, series.length, 92, 122);
+  const height = fitRow(viewport, 215, series.length, 92, 122);
   const chip = (s) => step === 3
     ? html`<span class="chip" style="background:${s.verdict === "Rising" ? s.color : "#e6e6e6"};color:${s.verdict === "Rising" ? "white" : "#333"}">
         ${s.verdict === "Rising" ? "↑" : s.verdict === "Falling" ? "↓" : "→"} ${s.verdict}</span>`

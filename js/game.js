@@ -85,44 +85,6 @@ export function createCalls() {
   };
 }
 
-// ---------- styles (injected once, all classes start with ew-) ----------
-
-function injectStyles() {
-  if (document.getElementById("ew-styles")) return;
-  const css = `
-  .ew-card{border:1px solid #ddd;border-radius:10px;padding:18px 20px;margin:32px 0;max-width:720px;background:#fff;color:#222}
-  .ew-card h3{margin:0 0 4px;font-size:20px}
-  .ew-card p{margin:0 0 14px;color:#555;font-size:15px}
-  .ew-row{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eee;margin:0;border-left:0;border-right:0;border-bottom:0}
-  .ew-row legend{font-weight:700;float:left;padding:0}
-  .ew-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-  .ew-choices{display:flex;flex-wrap:wrap;gap:6px}
-  .ew-btn{font:inherit;font-size:14px;padding:7px 11px;border-radius:999px;border:1px solid #bbb;background:#fff;color:#222;cursor:pointer}
-  .ew-btn[aria-pressed="true"]{background:#222;color:#fff;border-color:#222}
-  .ew-btn:disabled{cursor:default;opacity:.65}
-  .ew-btn[aria-pressed="true"]:disabled{opacity:1}
-  .ew-actions{display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap}
-  .ew-lock{font:inherit;font-weight:700;padding:9px 16px;border-radius:8px;border:0;background:#222;color:#fff;cursor:pointer}
-  .ew-lock:disabled{background:#999;cursor:default}
-  .ew-link{font:inherit;font-size:14px;background:none;border:0;color:#555;text-decoration:underline;cursor:pointer;padding:0}
-  .ew-status{font-size:14px;color:#555}
-  .ew-board{max-width:900px;margin:16px 0;color:#222}
-  .ew-board table{width:100%;border-collapse:collapse;table-layout:fixed}
-  .ew-board th,.ew-board td{border-bottom:1px solid #e5e5e5;padding:10px 8px;text-align:left;vertical-align:top;font-size:14px}
-  .ew-board th{font-size:13px;color:#555}
-  .ew-ans{font-weight:700;display:block}
-  .ew-you{display:block;margin-top:4px;font-size:13px}
-  .ew-why{display:block;margin-top:4px;color:#666;font-size:12px}
-  .ew-new{background:#fbf7ec}
-  .ew-closed th,.ew-closed td{color:#aaa}
-  .ew-closed td{font-style:italic}
-  .ew-hit{color:#1b7a3a}.ew-miss{color:#b23b2e}
-  .ew-total{font-size:22px;font-weight:700;margin:6px 0 2px}
-  @media (max-width:600px){.ew-row{grid-template-columns:1fr}.ew-board th,.ew-board td{padding:8px 3px;font-size:11.5px}.ew-board thead .ew-swatch{display:block}.ew-why{display:none}}
-  `;
-  document.head.append(Object.assign(document.createElement("style"), { id: "ew-styles", textContent: css }));
-}
-
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
   n.append(...kids);
@@ -133,7 +95,6 @@ const choiceLabel = (q, choice) => (choice === "mixed" ? MIXED : q[choice]);
 // ---------- the card before each question ----------
 
 export function createCallCard(container, questionId, calls) {
-  injectStyles();
   const q = QUESTIONS.find((d) => d.id === questionId);
   const card = el("section", { className: "ew-card", ariaLabel: `Make your call: ${q.title}` });
   card.append(
@@ -189,7 +150,6 @@ export function createCallCard(container, questionId, calls) {
 // rows 1 and 2 are filled in and rows 3 and 4 are still closed. After question 4 it is complete.
 
 export function createScoreboard(container, calls, answerKey, questionId) {
-  injectStyles();
   const upTo = QUESTIONS.findIndex((q) => q.id === questionId);
   const isLast = upTo === QUESTIONS.length - 1;
   const board = el("section", { className: "ew-board", ariaLabel: "Your calls and what the data says" });

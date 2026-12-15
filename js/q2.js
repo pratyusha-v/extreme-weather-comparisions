@@ -7,6 +7,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 const INK = "#222";
 const MUTED = "#6b6b6b";
 const MOVE = 900;          // ms
+const UNDER = 34;          // room below each row for its labels
 const KEYS = ["heat", "wildfire", "tornado", "hurricane"];
 const ROWS = {
   heat: { label: "Heat waves", color: "#d6604d" },
@@ -116,7 +117,7 @@ function drawQ2(container, data, width) {
   const margin = { top: 40, right: 8, bottom: 16, left: 8 };
   const gapUnits = 1.6;                  // gap between groups, in squares
   const groups = 5;                      // three piles + two heaps
-  const maxHeight = Math.max(500, window.innerHeight - 110)   // leaves room for the note below;
+  const maxHeight = Math.max(500, window.innerHeight - 170)   // leaves room for the note below;
 
   // How many squares each pile and heap can need.
   const needs = rows.map((row) => {
@@ -135,7 +136,7 @@ function drawQ2(container, data, width) {
     const rowsOf = (n) => Math.ceil(n / cols);
     const rowSquares = needs.map((n) => Math.max(3, rowsOf(n.pile), rowsOf(n.inflation), rowsOf(n.homes),
       rowsOf(n.deathDots / 2)));
-    const heights = rowSquares.map((r) => 46 + r * size + 22);
+    const heights = rowSquares.map((r) => 46 + r * size + UNDER);
     layout = { cols, size, heights };
     if (margin.top + d3.sum(heights) + margin.bottom <= maxHeight) break;
   }
@@ -144,7 +145,7 @@ function drawQ2(container, data, width) {
   const groupW = cols * s;
   const groupX = (g) => margin.left + g * (groupW + gapUnits * s);
   const rowTop = d3.cumsum([margin.top, ...heights]);
-  const baseline = (r) => rowTop[r] + heights[r] - 22;
+  const baseline = (r) => rowTop[r] + heights[r] - UNDER;
   const height = rowTop[rows.length] + margin.bottom;
 
   // grid position of square number n in a group (fills bottom-up, left to right)
@@ -173,7 +174,7 @@ function drawQ2(container, data, width) {
     const g = d3.select(this);
     const top = rowTop[r];
 
-    g.append("text").attr("x", margin.left).attr("y", top + 16).attr("font-size", 15)
+    g.append("text").attr("class", "q2-name").attr("x", margin.left).attr("y", top + 16).attr("font-size", 15)
       .attr("font-weight", 700).attr("fill", INK).text(row.label);
     g.append("text").attr("class", "q2-verdict").attr("x", margin.left).attr("y", top + 35)
       .attr("font-size", 14).attr("font-weight", 700).attr("fill", INK).attr("opacity", 0).text(row.verdict);

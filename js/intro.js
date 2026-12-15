@@ -14,9 +14,10 @@ const MOVE = 800;
 const INK = "#222";
 const MUTED = "#6b6b6b";
 const BLANK = "#eceae6";
+const PAPER = "#f8f7f3";             // the page background, see css/style.css
 const COLORS = { heat: "#d6604d", wildfire: "#c08a2b", tornado: "#5e7fa8", hurricane: "#3f9c8f", wind: "#7b6a9c" };
 const KINDS = 10;                     // kinds of extreme weather counted in mapintro.csv
-const SHIFT = 0.1;                   // hero: how far right the map sits, as a share of its width
+const SHIFT = 0.12;                  // hero: how far right the map sits, as a share of its width
 const TILT = { x: 58, z: -24 };      // hero tilt in degrees; 0 = flat
 
 // What each step shows. fill: how states are coloured; layers: which marks are on.
@@ -91,7 +92,10 @@ export function bindHero(hero, intro, title, note) {
       const p = Math.min(1, Math.max(0, -r.top / span));
       hero.closest(".scrolly").style.setProperty("--flat", p);
       intro.setTilt(p);
-      if (title) title.style.opacity = String(Math.max(0, 1 - p * 1.8));
+      if (title) {
+        title.style.opacity = String(Math.max(0, 1 - p * 1.8));
+        title.style.visibility = p > 0.5 ? "hidden" : "";   // so its links can't be clicked once faded
+      }
       if (note) note.style.opacity = String(Math.max(0, p * 4 - 3));
       ticking = false;
     });
@@ -170,6 +174,9 @@ function drawIntro(stage, data, width) {
     .style("display", "block").style("position", "relative").style("font-family", "inherit").style("overflow", "visible");
 
   const mapG = svg.append("g").attr("transform", `translate(0,${top})`);
+  const isFar = (d) => d.id === "02" || d.id === "15";   // Alaska and Hawaii
+  const coast = mapG.selectAll(".intro-coast").data([false, true]).join("path").attr("class", "intro-coast")
+    .attr("d", (far) => data.shapes.filter((d) => isFar(d) === far).map(path).join(""));
   const states = mapG.append("g").selectAll("path").data(data.shapes).join("path")
     .attr("class", "intro-state").attr("d", path).attr("fill", BLANK);
   states.append("title");
@@ -208,7 +215,7 @@ function drawIntro(stage, data, width) {
     const box = { x: -30, y: 580, w: 164, h: 108 };
     const inset = g.append("g");
     inset.append("rect").attr("x", box.x).attr("y", box.y).attr("width", box.w).attr("height", box.h)
-      .attr("fill", "white").attr("stroke", "#bbb");
+      .attr("fill", PAPER).attr("stroke", "#bbb");
     // the same projection the atlas uses for Hawaii, moved into the box
     const dx = box.x + box.w / 2 - 273, dy = box.y + box.h / 2 - 640;
     const hawaii = d3.geoPath(d3.geoConicEqualArea().rotate([157, 0]).center([-3, 19.9]).parallels([8, 18])
@@ -219,7 +226,7 @@ function drawIntro(stage, data, width) {
     tracks(inset.append("g"), data.pacific.filter((d) => hawaii({ type: "LineString", coordinates: d.points })))
       .attr("stroke-dasharray", "7 5").attr("d", (d) => hawaii({ type: "LineString", coordinates: d.points }));
     inset.append("text").attr("x", box.x + 8).attr("y", box.y + 18).attr("font-size", 13).attr("font-weight", 600)
-      .attr("fill", MUTED).attr("stroke", "white").attr("stroke-width", 4).attr("paint-order", "stroke").text("Hawaii");
+      .attr("fill", MUTED).attr("stroke", PAPER).attr("stroke-width", 4).attr("paint-order", "stroke").text("Hawaii");
   }
 
   const key = svg.append("g").attr("class", "intro-key").attr("transform", "translate(0,6)");
@@ -284,7 +291,8 @@ function drawIntro(stage, data, width) {
     states.transition().duration(ms).ease(ease)
       .attr("fill", (d) => fillFor(s.fill, d))
       .attr("fill-opacity", s.faint ? 0.55 : 1)
-      .attr("opacity", (d) => (s.layers.includes("pacific") && (d.id === "02" || d.id === "15") ? 0 : 1));
+      .attr("opacity", (d) => (s.layers.includes("pacific") && isFar(d) ? 0 : 1));
+    coast.transition().duration(ms).ease(ease).attr("opacity", (far) => (far && s.layers.includes("pacific") ? 0 : 1));
     states.select("title").text((d) => titleFor(s.fill, d));
     for (const [name, g] of Object.entries(layers)) {
       const on = s.layers.includes(name);
@@ -300,7 +308,7 @@ function drawIntro(stage, data, width) {
     const k = 1 - p;
     const slide = width * SHIFT * k;   // clear of the title while tilted
     plate.style("transform",
-      `translate(${slide}px, ${2 * k}%) rotateX(${TILT.x * k}deg) rotateZ(${TILT.z * k}deg) scale(${0.88 + 0.12 * p})`);
+      `translate(${slide}px, ${-9 * k}%) rotateX(${TILT.x * k}deg) rotateZ(${TILT.z * k}deg) scale(${0.85 + 0.15 * p})`);
     shadow.style("opacity", 0.35 * k);
     key.style("visibility", k > 0.5 ? "hidden" : null);
   }

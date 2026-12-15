@@ -2,13 +2,14 @@
 
 **Is extreme weather getting worse?** A scrollytelling data narrative that tests two popular stories about US heat waves, wildfire, tornadoes and hurricanes with four questions. Readers guess each answer first, then see how their calls compare with the data.
 
-Plain static site: no build step. Charts use [Observable Plot](https://observablehq.com/plot/) and D3, loaded from jsDelivr as ES modules.
+Plain static site: no build step. Charts use [Observable Plot](https://observablehq.com/plot/) and D3, loaded from jsDelivr as ES modules. Fonts (Literata, Source Sans 3, IBM Plex Mono) come from Google Fonts.
 
 ## Structure
 
 ```
 index.html        page text, chart containers, step control
-css/style.css
+css/style.css     page design: type, colours, layouts (chart colours are set in the js/ chart files)
+img/grain.png     the faint paper texture
 js/data.js        loaders + decadeRate, yearlyCounts, series, countSeries
 js/charts.js      countRow, rowChart, countChart, pctChart builders
 js/main.js        tabs, scroll cards, and which chart state each card shows

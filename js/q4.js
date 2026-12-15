@@ -78,7 +78,8 @@ export async function loadStudies(url = "data/attribution_studiesq4.csv") {
 
 // ---- Layout ----
 const LABEL_W = 170;          // left column: row names
-const S = 14, G = 3, P = S + G; // square size, gap, pitch
+const ROOMY = window.innerWidth > 900 && window.innerHeight >= 700;
+const S = ROOMY ? 17 : 14, G = 3, P = S + G; // square size, gap, pitch
 const TOP = 12, BELOW = 30, AXIS = 6;
 const YEARS = d3.range(2007, 2025);
 const GHOSTS = 10;            // dashed placeholder squares in the empty tornado row
