@@ -50,6 +50,16 @@ function plotPoint(root, key, xValue, yValue) {
 
 // ---- The callouts ----
 const CALLOUTS = {
+  // Intro map
+  "map-shade": { text: "Darker = more kinds", dx: -40, dy: 10,
+    at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Texas"), 0.3, 0.62) },
+  "map-dot": { text: "One dot = one tornado", dx: 0, dy: 46,
+    at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Louisiana"), 0.35, 0.8) },
+  "map-track": { text: "One line = one hurricane's path. Hover to see its name", dx: -60, dy: 0,
+    at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Louisiana"), 0.35, 0.9) },
+  "map-wind": { text: "Wyoming: 822 reports, no hurricanes", dx: 0, dy: -36,
+    at: (r) => on(pick(r, ".intro-state", (d) => d.properties.name === "Wyoming"), 0.5, 0.4) },
+
   // Q1, yearly counts
   "count-grey": { text: "Grey band: no records yet", dx: -24, dy: 0,
     at: (r) => plotPoint(r, "heat", 1957, 0.9) },

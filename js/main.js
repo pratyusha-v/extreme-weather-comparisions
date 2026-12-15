@@ -3,6 +3,8 @@ import { loadAll, tornadoRows, hurricaneText } from "./data.js";
 import { countChart, pctChart } from "./charts.js";
 import { swapAnimated } from "./morph.js";
 import { showCallouts, redrawCallouts } from "./callouts.js";
+import { loadIntro, createIntro, bindHero } from "./intro.js";
+import { createCalls, createCallCard, createScoreboard, ANSWER_KEY, keyFromQ2 } from "./game.js";
 import { loadQ2, createQ2 } from "./q2.js";
 import { loadQ3, createQ3 } from "./q3.js";
 import { loadStudies, createQ4Chart } from "./q4.js";
@@ -42,6 +44,7 @@ function plotChart(el, build) {
 }
 
 const charts = {
+  intro: null, // created the first time the intro is open
   count: plotChart(document.getElementById("count-chart"),
     (d, step, width, viewport) => countChart(d.countSeries, { step, width, viewport })),
   pct: plotChart(document.getElementById("pct-chart"),
@@ -81,9 +84,45 @@ function lazyChart(name, load, create) {
   };
 }
 
-const ensureQ2 = lazyChart("q2", () => loadQ2("data/"), createQ2);
+let q2Loading = null;
+const q2Data = () => (q2Loading ??= loadQ2("data/")); // the scoreboard needs it too
+const ensureQ2 = lazyChart("q2", q2Data, createQ2);
 const ensureQ3 = lazyChart("q3",
   () => loadQ3("data/", { tornadoRaw: tornadoRows(), hurricaneText: hurricaneText() }), createQ3);
+
+// ---- Intro map ----
+let introLoading = null;
+async function ensureIntro() {
+  const el = document.getElementById("intro-map");
+  if (charts.intro || !el.offsetParent) return;
+  try {
+    const data = await (introLoading ??= loadIntro("data/"));
+    if (charts.intro || !el.offsetParent) return;
+    const intro = createIntro(el, data);
+    const onScroll = bindHero(document.getElementById("hero"), intro,
+      document.getElementById("hero-title"), document.getElementById("intro-note"));
+    charts.intro = {
+      setState: intro.setState,
+      resize() { intro.redraw(); onScroll(); }
+    };
+    apply("intro");
+    // the dots and tracks come from Q1's two big files, so the map doesn't wait for them
+    intro.addStorms(await tornadoRows(), await hurricaneText());
+  } catch (err) {
+    console.error(err);
+    if (!charts.intro) el.textContent = `Couldn't load the map (${err.message}).`;
+  }
+}
+
+// ---- Make your call ----
+const calls = createCalls();
+for (const id of ["q1", "q2", "q3", "q4"]) createCallCard(document.getElementById(`${id}-call`), id, calls);
+q2Data().then((data) => {
+  createScoreboard(document.getElementById("scoreboard"), calls, { ...ANSWER_KEY, q2: keyFromQ2(data) });
+}).catch((err) => {
+  console.error(err);
+  document.getElementById("scoreboard").textContent = `Couldn't load the scoreboard (${err.message}).`;
+});
 
 // ---- Scroll cards ----
 // Each card says what the chart should show while it is being read:
@@ -117,14 +156,14 @@ const observer = new IntersectionObserver((entries) => {
   }
 }, { rootMargin: "-50% 0px -50% 0px" });
 
-document.querySelectorAll(".scrolly .step").forEach((card) => observer.observe(card));
+document.querySelectorAll(".scrolly .step, #hero").forEach((card) => observer.observe(card));
 
 // ---- Tabs (for testing each story on its own) ----
 const tabs = [...document.querySelectorAll(".tabs [data-tab]")];
 const panels = [...document.querySelectorAll(".tab-panel")];
 
 function showTab(name) {
-  if (!panels.some((p) => p.dataset.panel === name)) name = "q1";
+  if (!panels.some((p) => p.dataset.panel === name)) name = "intro";
   panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
   tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
   window.scrollTo(0, 0);
@@ -133,12 +172,13 @@ function showTab(name) {
     section.querySelectorAll(".step").forEach((s) => s.classList.remove("is-active"));
     const chart = section.dataset.chart;
     if (!state[chart]) return;
-    state[chart] = { step: 1, focus: [], callouts: [] };
+    state[chart] = { step: +(section.dataset.first ?? 1), focus: [], callouts: [] };
     apply(chart);
   });
   // charts in a tab that was hidden have no width yet: draw them now
   requestAnimationFrame(() => {
     Object.values(charts).forEach((c) => c?.resize());
+    ensureIntro();
     ensureQ2();
     ensureQ3();
   });
@@ -148,7 +188,7 @@ function showTab(name) {
 // cards, where no step is active and the chart would not match the text.
 history.scrollRestoration = "manual";
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
-showTab(location.hash.slice(1) || "q1");
+showTab(location.hash.slice(1) || "intro");
 
 // ---- Resize: redraw at the new width, no animation ----
 let resizeTimer;

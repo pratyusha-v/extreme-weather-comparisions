@@ -1,4 +1,4 @@
-"""prep_q2.py — builds data/costsq2.csv for Q2 ("Why are costs rising?").
+"""prep_q2.py — builds data/costsq2.csv for Q2 ("Why are costs rising?") and data/mapintro.csv for the intro map.
 
 Run once on your own computer, from the repo root (it downloads about 300 MB, a few minutes):
     pip install pandas requests
@@ -14,7 +14,10 @@ Sources (all official):
   - Prices: BLS Consumer Price Index for All Urban Consumers (CPI-U), via FRED series CPIAUCSL
   - Homes: Census Bureau housing inventory estimate (CPS/HVS), via FRED series ETOTALUSQ176N
 
-It writes data/costsq2.csv and prints a "Data facts" table to paste into the Q2 doc.
+  - People (intro map): Census Bureau 2020 census state populations, from www2.census.gov
+
+It writes data/costsq2.csv (2000-2024) and data/mapintro.csv (2016-2025), and prints
+the facts used in the text of both.
 """
 import io
 import re
@@ -24,7 +27,9 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-YEARS = range(2000, 2025)  # the billion-dollar list ends in 2024
+YEARS = range(2000, 2025)  # Q2: the billion-dollar list ends in 2024
+MAP_YEARS = range(2016, 2026)  # the intro map shows the last 10 years
+EVENT_YEARS = range(2000, 2026)  # files to download: covers both
 PERIODS = [("2000s", 2000, 2009), ("2010s", 2010, 2019), ("2020–24", 2020, 2024)]
 BASE = (2000, 2009)  # adjusted values are in 2000s prices, with the 2000s number of homes
 EVENTS_URL = "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/"
@@ -32,6 +37,7 @@ BILLIONS_URL = "https://www.ncei.noaa.gov/access/billions/events-US-1980-2024.cs
 BILLIONS = {"Tropical Cyclone": "hurricane", "Wildfire": "wildfire"}
 # Storms whose damage was in Puerto Rico and other territories, not the 50 states.
 TERRITORY_STORMS = re.compile(r"Hurricane (?:Maria|Fiona)|Typhoon Mawar")
+POP_URL = "https://www2.census.gov/programs-surveys/decennial/2020/data/apportionment/apportionment.csv"
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id="
 
 # 50 states + DC. Puerto Rico and other territories are left out because the
@@ -56,7 +62,22 @@ HURRICANE = {"Hurricane", "Hurricane (Typhoon)", "Tropical Storm", "Tropical Dep
 # hurricane damage when NOAA's episode description names a tropical system.
 HURRICANE_IF_NAMED = {"Flood", "Flash Flood", "Coastal Flood", "Heavy Rain", "High Wind",
                       "Strong Wind", "Thunderstorm Wind"}
-TROPICAL = re.compile(r"hurricane|tropical storm|tropical depression", re.I)
+# "Hurricane-force winds" is a wind speed, not a hurricane: ordinary windstorms are described
+# that way too, even in Wyoming.
+TROPICAL = re.compile(r"(?:hurricane|tropical storm|tropical depression)(?![\s-]*(?:force|strength))", re.I)
+
+# The intro map also shows other kinds of extreme weather. Each report gets one kind.
+WIND = {"High Wind", "Strong Wind", "Thunderstorm Wind"}
+HURRICANE_FORCE = 64  # knots (74 mph), NOAA's line for hurricane-force wind
+BIG_HAIL = 1.0        # inches, the National Weather Service's line for severe hail
+OTHER_KINDS = {
+    "flood": {"Flood", "Flash Flood", "Coastal Flood", "Lakeshore Flood"},
+    "winter": {"Winter Storm", "Blizzard", "Ice Storm", "Heavy Snow", "Lake-Effect Snow"},
+    "cold": {"Extreme Cold/Wind Chill"},
+    "drought": {"Drought"},
+}
+FOUR = ["heat", "wildfire", "tornado", "hurricane"]  # the ones the site's questions test
+KINDS = FOUR + ["wind", "flood", "winter", "cold", "hail", "drought"]
 
 MULT = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9}
 
@@ -87,34 +108,50 @@ def disaster(row):
     return None
 
 
+def kind(row):
+    """One of KINDS, or None. Wind that came with a hurricane stays with the hurricane."""
+    found = disaster(row)
+    if found:
+        return found
+    if row.EVENT_TYPE in WIND:
+        return "wind" if row.magnitude >= HURRICANE_FORCE else None
+    if row.EVENT_TYPE == "Hail":
+        return "hail" if row.magnitude >= BIG_HAIL else None
+    return next((k for k, types in OTHER_KINDS.items() if row.EVENT_TYPE in types), None)
+
+
 def latest_files():
     html = requests.get(EVENTS_URL, timeout=60).text
     found = {}
     for year, made in re.findall(r"StormEvents_details-ftp_v1\.0_d(\d{4})_c(\d{8})\.csv\.gz", html):
         year = int(year)
-        if year in YEARS and made > found.get(year, ""):
+        if year in EVENT_YEARS and made > found.get(year, ""):
             found[year] = made
-    missing = [y for y in YEARS if y not in found]
+    missing = [y for y in EVENT_YEARS if y not in found]
     if missing:
         sys.exit(f"No Storm Events file found for {missing}")
     return {y: f"{EVENTS_URL}StormEvents_details-ftp_v1.0_d{y}_c{c}.csv.gz" for y, c in found.items()}
 
 
 def storm_events():
-    cols = ["YEAR", "STATE", "EVENT_TYPE", "DAMAGE_PROPERTY", "DAMAGE_CROPS",
-            "DEATHS_DIRECT", "EPISODE_NARRATIVE"]
+    cols = ["YEAR", "STATE", "STATE_FIPS", "EVENT_TYPE", "DAMAGE_PROPERTY", "DAMAGE_CROPS",
+            "DEATHS_DIRECT", "INJURIES_DIRECT", "MAGNITUDE", "EPISODE_NARRATIVE"]
     parts = []
     for year, url in sorted(latest_files().items()):
         print(f"  {year} …", flush=True)
         raw = requests.get(url, timeout=300).content
         d = pd.read_csv(io.BytesIO(raw), compression="gzip", usecols=cols, dtype=str, low_memory=False)
         d = d[d.STATE.str.upper().isin(STATES)].copy()
-        d["disaster"] = d.apply(disaster, axis=1)
+        d["magnitude"] = pd.to_numeric(d.MAGNITUDE, errors="coerce").fillna(0)
+        d["disaster"] = d.apply(kind, axis=1)
         d = d[d.disaster.notna()]
         d["damage"] = d.DAMAGE_PROPERTY.map(money) + d.DAMAGE_CROPS.map(money)
         d["deaths"] = pd.to_numeric(d.DEATHS_DIRECT, errors="coerce").fillna(0)
+        d["injuries"] = pd.to_numeric(d.INJURIES_DIRECT, errors="coerce").fillna(0)
+        d["fips"] = pd.to_numeric(d.STATE_FIPS, errors="coerce").fillna(0).astype(int).map("{:02d}".format)
+        d["state"] = d.STATE.str.title()
         d["year"] = year
-        parts.append(d[["year", "disaster", "damage", "deaths"]])
+        parts.append(d[["year", "disaster", "damage", "deaths", "injuries", "fips", "state"]])
     return pd.concat(parts)
 
 
@@ -141,7 +178,9 @@ def fred_yearly(series):
 
 def main():
     print("Downloading Storm Events (one file per year):")
-    events = storm_events()
+    all_events = storm_events()
+    map_intro(all_events)
+    events = all_events[all_events.year.isin(YEARS) & all_events.disaster.isin(FOUR)]
     cpi = fred_yearly("CPIAUCSL")
     homes = fred_yearly("ETOTALUSQ176N")
     base_years = range(BASE[0], BASE[1] + 1)
@@ -192,6 +231,40 @@ def main():
     print(f"Homes: 2000s average {homes_base / 1e3:,.1f}M, 2020–24 average {homes.loc[2020:2024].mean() / 1e3:,.1f}M")
     deaths = events.groupby("disaster").deaths.sum() / len(YEARS)
     print("Deaths a year, 2000–2024:", {k: round(v, 1) for k, v in deaths.sort_values(ascending=False).items()})
+
+
+def state_population():
+    """2020 census resident population by state name."""
+    d = pd.read_csv(POP_URL)
+    d = d[(d.Year == 2020) & (d["Geography Type"] == "State")]
+    return dict(zip(d.Name.str.title(), d["Resident Population"].str.replace(",", "").astype(int)))
+
+
+def map_intro(events):
+    recent = events[events.year.isin(MAP_YEARS)]
+    counts = recent.pivot_table(index=["fips", "state"], columns="disaster", values="year",
+                                aggfunc="count", fill_value=0)
+    counts = counts.reindex(columns=KINDS, fill_value=0)
+    counts.columns = [f"{c}_events" for c in counts.columns]
+    harm = recent.groupby(["fips", "state"])[["deaths", "injuries"]].sum().astype(int)
+    out = counts.join(harm).reset_index()
+    out["types"] = (out[[f"{k}_events" for k in KINDS]] > 0).sum(axis=1)
+    out["population"] = out.state.map(state_population())
+    out = out.sort_values("fips")
+    out.to_csv("data/mapintro.csv", index=False)
+    print(f"\nWrote data/mapintro.csv ({len(out)} rows: states and DC)\n")
+
+    print(f"Intro map facts, {MAP_YEARS[0]}–{MAP_YEARS[-1]}:")
+    total = out.population.sum()
+    for k in range(int(out.types.min()), len(KINDS) + 1):
+        some = out[out.types >= k]
+        print(f"- With {k}+ of the {len(KINDS)} kinds: {len(some)} of {len(out)}, {some.population.sum() / total:.1%} of Americans")
+    print(f"- Direct deaths: {out.deaths.sum():,}; direct injuries: {out.injuries.sum():,}")
+    print("- Deaths by kind:", recent.groupby("disaster").deaths.sum().astype(int).sort_values(ascending=False).to_dict())
+    for c in KINDS:
+        col = f"{c}_events"
+        print(f"- {c}: {out[col].sum():,} reports in {(out[col] > 0).sum()} states; most in "
+              f"{', '.join(out.nlargest(3, col).state)}; none in {', '.join(out[out[col] == 0].state) or '-'}")
 
 
 if __name__ == "__main__":

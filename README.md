@@ -1,6 +1,6 @@
 # extreme-weather-comparisions
 
-**Is it happening more often?** A scrollytelling data narrative about whether US natural disasters are becoming more frequent, and how record-keeping bias makes some look like they're rising when they aren't.
+**Is extreme weather getting worse?** A scrollytelling data narrative that tests two popular stories about US heat waves, wildfire, tornadoes and hurricanes with four questions. Readers guess each answer first, then see how their calls compare with the data.
 
 Plain static site: no build step. Charts use [Observable Plot](https://observablehq.com/plot/) and D3, loaded from jsDelivr as ES modules.
 
@@ -14,11 +14,15 @@ js/charts.js      countRow, rowChart, countChart, pctChart builders
 js/main.js        tabs, scroll cards, and which chart state each card shows
 js/callouts.js    labels that point at the charts and fade in and out
 js/morph.js       animates the Q1 charts between states
+js/intro.js       the opening map: tilted hero, then where extreme weather hits
+js/game.js        "Make your call" cards, the answer key and the final scoreboard
 js/q2.js q3.js q4.js   one chart each
 data/             heatq1.csv (EPA), hurricanesq1.csv (NOAA HURDAT2), tornadosq1.csv (NOAA SPC),
                   wildfireq1.csv (NIFC), heatq3.csv (EPA), wildfireq3.csv (HSUS + NIFC),
-                  attribution_studiesq4.csv (Carbon Brief), costsq2.csv (built by scripts/prep_q2.py)
+                  attribution_studiesq4.csv (Carbon Brief), costsq2.csv and mapintro.csv
+                  (both built by scripts/prep_q2.py)
 scripts/prep_q2.py  downloads NOAA, BLS and Census data and writes data/costsq2.csv
+                    and data/mapintro.csv
 ```
 
 Each scroll card in `index.html` says what its chart should show: `data-step` (chart state),
@@ -45,5 +49,6 @@ Vercel: framework preset "Other", no build command, output directory = repo root
 - NOAA Storm Prediction Center tornado database, 1950–2025
 - NIFC Wildfires and Acres, 1983–2025
 - NOAA NCEI Billion-Dollar Disasters (hurricane and wildfire costs) and Storm Events (tornado and heat costs, deaths), 2000–2024 (Q2)
+- NOAA NCEI Storm Events, 2016–2025, and 2020 Census state populations (intro map)
 - CPI-U (BLS) and housing inventory (Census), via FRED (Q2)
 - Carbon Brief extreme-weather attribution studies (Q4)

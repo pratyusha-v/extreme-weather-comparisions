@@ -314,3 +314,45 @@ rect.study.pinned { stroke: #111; stroke-width: 2.5; }
 @media (prefers-reduced-motion: reduce) {
   .chart-row, .q2-row, .q4-svg [data-row], .callout, .callout-line { transition: none; }
 }
+
+/* ---- Intro: a tilted map under the title, then a flat map beside the cards (js/intro.js) ---- */
+#panel-intro { margin-top: -40px; }
+.scrolly-intro { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; overflow-x: clip; }
+.intro-stage { grid-area: 1 / 1; position: sticky; top: 0; height: 100vh; align-self: start; }
+#hero-title { position: absolute; inset: 9vh 0 auto; text-align: center; z-index: 2; pointer-events: none; }
+#hero-title h1 { font-size: clamp(2.2rem, 5.2vw, 4.2rem); line-height: 1.08; max-width: 13em; margin: 0 auto 14px; text-wrap: balance; }
+#hero-title p { font-size: clamp(1rem, 1.6vw, 1.25rem); color: #444; margin: 0 0 10px; }
+#hero-title .hero-hint { font-size: 14px; color: #666; }
+.scrolly-intro .scrolly-graphic {
+  position: absolute; top: 50%; right: 0; transform: translateY(-50%);
+  width: min(100% - 340px, (100vh - 130px) * 1.41);
+}
+#intro-note { opacity: 0; }
+.scrolly-intro .scrolly-steps { grid-area: 1 / 1; padding: 0 0 45vh; z-index: 3; pointer-events: none; }
+#hero { height: 200vh; }
+.scrolly-intro .step { width: 300px; pointer-events: auto; }
+.scrolly-intro .step-wide { width: min(640px, 100%); opacity: 0; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.12); padding: 20px 24px; }
+.scrolly-intro .step-wide.is-active { opacity: 1; }
+.step .sides { margin: 12px 0; }
+
+/* the link to the next question */
+.next-link {
+  display: inline-block; margin: 32px 0 0; padding: 12px 18px; border-radius: 8px;
+  background: #222; color: #fff; font-weight: 600; text-decoration: none;
+}
+.next-link:hover { background: #444; }
+.step .next-link { margin-top: 6px; font-size: 15px; }
+
+@media (max-width: 900px) {
+  .scrolly-intro { display: grid; }
+  /* under the title at first, then up to the top as the map flattens (--flat goes 0 to 1) */
+  .scrolly-intro .scrolly-graphic { top: 8px; transform: translateY(calc((1 - var(--flat, 0)) * 32vh)); width: 100%; background: none; }
+  .scrolly-intro .step { width: auto; max-width: 520px; }
+  .scrolly-intro .scrolly-steps { padding: 0 0 40vh; }
+}
+
+/* phones: keep the tabs on one line that scrolls sideways */
+@media (max-width: 640px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .tabs a { flex: none; margin-bottom: 0; }
+}
