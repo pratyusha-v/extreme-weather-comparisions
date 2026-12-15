@@ -319,7 +319,8 @@ rect.study.pinned { stroke: #111; stroke-width: 2.5; }
 .verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 6vh calc(var(--gutter) * 1.75); }
 .verdict-card h3 { display: flex; flex-direction: column; gap: 12px; font-size: clamp(1.3rem, 1.7vw, 1.55rem); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 8px; }
 /* the verdict sits inside the coloured bar; the bar is a little deeper than the chart colour so white text reads well */
-.verdict-card .verdict-tag { order: -1; padding: 7px 12px 8px; background: color-mix(in srgb, var(--c) 82%, #000); color: #fff; font: 600 13.5px/1.35 var(--sans); letter-spacing: 0.01em; text-transform: none; }
+.verdict-card .verdict-tag { order: -1; padding: 7px 12px 8px; background: color-mix(in srgb, var(--c) 82%, #000); color: #fff; font: 400 13.5px/1.35 var(--sans); letter-spacing: 0.01em; text-transform: none; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+.verdict-tag b { font-size: 15.5px; font-weight: 600; }
 .verdict-card p { max-width: 36em; margin: 0 0 8px; font-size: 15.5px; line-height: 1.5; }
 .verdict-card details.more summary { font-size: 13.5px; }
 .caveat { color: var(--muted); }
@@ -489,3 +490,4 @@ details.fold[open] { padding-bottom: 20px; }
 .tip-row span:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--c); }
 .tip-row span:last-child { font-variant-numeric: tabular-nums; }
 .tip-row.is-none { opacity: 0.5; }
+.ew-again { margin-top: 16px; }

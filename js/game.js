@@ -124,7 +124,10 @@ export function createCallCard(container, questionId, calls) {
   const status = el("span", { className: "ew-status", role: "status" });
   lock.addEventListener("click", () => calls.lock(q.id));
   skip.addEventListener("click", () => calls.lock(q.id));
-  card.append(el("div", { className: "ew-actions" }, lock, skip, status));
+  // The quiz starts at part 1, so that card can clear every part, e.g. for someone coming back
+  const reset = questionId === QUESTIONS[0].id ? el("button", { type: "button", className: "ew-btn", textContent: "Reset quiz" }) : null;
+  reset?.addEventListener("click", () => calls.reset());
+  card.append(el("div", { className: "ew-actions" }, lock, ...(reset ? [reset] : []), skip, status));
   container.replaceChildren(card);
 
   const render = (state) => {
@@ -137,6 +140,7 @@ export function createCallCard(container, questionId, calls) {
     }
     lock.disabled = locked || n === 0;
     skip.hidden = locked;
+    if (reset) reset.disabled = !Object.keys(state.picks).length && !Object.keys(state.locked).length;
     status.textContent = locked
       ? (n ? `Locked in (${n} of 4). Scroll on to see who's right.` : "Skipped. Scroll on to see who's right.")
       : n ? `${n} of 4 picked` : "";
@@ -201,9 +205,9 @@ export function createScoreboard(container, calls, answerKey, questionId) {
         el("tbody", {}, ...QUESTIONS.map((q, i) => (i <= upTo ? openRow(state, q, i === upTo) : closedRow(q, i))))))
     );
     if (!isLast) return;
-    const reset = el("button", { type: "button", className: "ew-link", textContent: "Clear my calls and play again" });
+    const reset = el("button", { type: "button", className: "ew-lock", textContent: "Reset quiz and play again" });
     reset.addEventListener("click", () => { calls.reset(); document.getElementById("q1-call").scrollIntoView(); });
-    board.append(el("div", { className: "ew-actions" }, reset));
+    board.querySelector(".ew-status").after(el("div", { className: "ew-actions ew-again" }, reset));
   };
   calls.subscribe(render);
   render(calls.get());
