@@ -183,10 +183,12 @@ details.more p { font-size: 15px; line-height: 1.5; margin: 10px 0 0; }
 .intro-stage { grid-area: 1 / 1; position: sticky; top: 0; height: 100vh; align-self: start; overflow: clip; overflow-clip-margin: 0px; margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); }
 #hero-title { position: absolute; inset: 0 var(--edge); z-index: 2; pointer-events: none; }
 /* the map runs behind the words, so the paper gets a little more solid there */
-#hero-title::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 calc(var(--edge) * -1); width: 62vw; background: linear-gradient(to right, rgb(248 247 243 / 0.62) 45%, transparent); }
+#hero-title::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 calc(var(--edge) * -1); width: 88vw; background: linear-gradient(to right, rgb(248 247 243 / 0.87) 42%, rgb(248 247 243 / 0.74) 66%, transparent); }
 #hero-title h1 { position: absolute; left: 0; bottom: 43%; width: 9.2em; font-size: clamp(3rem, 7.2vw, 7.4rem); }
-#hero-title h1 ~ p { position: absolute; left: 0; top: calc(57% + 22px); width: 30%; min-width: 20em; margin: 0; font-family: var(--serif); font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.45; }
-#hero-title h1 ~ p.hero-hint { top: calc(57% + 100px); font-family: var(--sans); font-size: 15px; color: var(--muted); }
+#hero-title h1 ~ p { position: absolute; left: 0; top: calc(57% + 22px); width: 30%; min-width: 20em; margin: 0; font-family: var(--serif); font-size: clamp(1.2rem, 1.6vw, 1.5rem); line-height: 1.4; }
+#hero-title h1 ~ p.hero-hint { top: calc(57% + 22px + 2.8 * clamp(1.2rem, 1.6vw, 1.5rem) + 20px); font-family: var(--sans); font-size: 15px; text-shadow: none; }
+.hero-hint a { display: inline-block; padding: 9px 16px 10px; background: var(--ink); color: var(--paper); font-weight: 600; line-height: 1.3; text-decoration: none; pointer-events: auto; }
+.hero-hint a:hover { background: #45443f; }
 .hero-index { position: absolute; inset: auto calc(var(--edge) * -1) 0; padding: 18px var(--edge) 26px; background: var(--paper) var(--grain); display: grid; grid-template-columns: repeat(4, 1fr); column-gap: var(--gutter); pointer-events: auto; }
 .hero-index a { border-top: 1px solid var(--rule); padding: 10px 0 4px; font-size: 16px; line-height: 1.35; text-decoration: none; transition: border-color 0.2s; }
 .hero-index a:hover { border-top-color: var(--ink); }
@@ -417,11 +419,11 @@ details.fold[open] { padding-bottom: 20px; }
 
   .scrolly-intro { display: grid; }
   #hero-title { padding-top: calc(var(--nav) + 3vh); }
-  #hero-title::before { width: auto; right: calc(var(--edge) * -1); bottom: 45%; background: linear-gradient(to bottom, rgb(248 247 243 / 0.9) 70%, transparent); }
+  #hero-title::before { width: auto; right: calc(var(--edge) * -1); bottom: 45%; background: linear-gradient(to bottom, rgb(248 247 243 / 0.95) 75%, transparent); }
   #hero-title h1, #hero-title h1 ~ p, #hero-title h1 ~ p.hero-hint { position: static; width: auto; }
   #hero-title h1 { font-size: clamp(2.5rem, 10.4vw, 4.4rem); }
   #hero-title h1 ~ p { margin-top: 14px; }
-  #hero-title h1 ~ p.hero-hint { margin-top: 8px; }
+  #hero-title h1 ~ p.hero-hint { margin-top: 14px; }
   .hero-index { grid-template-columns: 1fr 1fr; row-gap: 8px; }
   .hero-index a { font-size: 15px; line-height: 1.3; padding: 7px 0 2px; }
   .hero-index span { font-size: 10.5px; margin: 0; }
