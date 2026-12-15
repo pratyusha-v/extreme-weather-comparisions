@@ -35,6 +35,7 @@ body {
 }
 main { padding: 0 var(--edge); }
 /* --next is the colour of the part after it */
+#intro { --next: #2b3a55; }
 #q1 { --q: #2b3a55; --tint: #d3ddec; --next: #6d2a47; }
 #q2 { --q: #6d2a47; --tint: #efd6de; --next: #5c3a22; }
 #q3 { --q: #5c3a22; --tint: #eedcc3; --next: #1f4a45; }
@@ -211,7 +212,8 @@ details.more p { font-size: 15px; line-height: 1.5; margin: 10px 0 0; }
 .scrolly-intro .scrolly-steps { grid-area: 1 / 1; padding: 0; z-index: 3; pointer-events: none; }
 #hero { height: 100vh; }
 .scrolly-intro .step { width: 300px; pointer-events: auto; }
-.scrolly-intro .step-wide { width: min(660px, 100%); opacity: 0; }
+.scrolly-intro .step-wide { position: relative; width: min(660px, 100%); padding-bottom: 92px; opacity: 0; }
+.step-wide .next-part { left: calc(var(--edge) * -1); right: auto; width: 100vw; }
 .scrolly-intro .step-wide .card { padding: 30px 34px 32px; background: var(--paper) var(--grain); border: 1px solid var(--rule); border-top: 1px solid var(--ink); }
 .scrolly-intro .step-wide.is-active { opacity: 1; }
 .step .sides { column-gap: 0; margin: 20px 0 22px; }
@@ -334,12 +336,11 @@ details.fold[open] { padding-bottom: 20px; }
 .page-deeper details ul { padding-left: 20px; margin: 0; }
 .page-deeper details ul li { margin-bottom: 8px; }
 
-.step .next-link { display: inline-block; margin-top: 8px; padding: 11px 18px 12px; background: var(--ink); color: var(--paper); font-weight: 600; line-height: 1.3; text-decoration: none; }
-.step .next-link:hover { background: #45443f; }
 
 /* ---- Methods & sources, all at the end ---- */
 .scrolly:not(.scrolly-intro) .scrolly-graphic { transition: top 0.6s ease-in-out; }
 .page-sources { background: var(--surface) var(--grain); align-content: start; padding-block: calc(var(--nav) + 10vh) 40vh; }
+.page-sources > .made-by { position: absolute; left: var(--edge); bottom: 36px; grid-column: auto; margin: 0; font-family: var(--serif); font-size: 1.2rem; }
 .page-sources h2 { font-size: clamp(2.4rem, 5vw, 4.6rem); letter-spacing: -0.025em; }
 .page-sources .lede { grid-column: 1 / 9; margin: 18px 0 8vh; }
 .page-sources > details { grid-column: 1 / 10; scroll-margin-top: calc(var(--nav) + 8px); }
@@ -430,7 +431,7 @@ details.fold[open] { padding-bottom: 20px; }
   /* under the title at first, then up to the top as the map flattens (--flat goes 0 to 1) */
   .scrolly-intro .scrolly-graphic { top: calc(var(--nav) + 8px); transform: translateY(calc((1 - var(--flat, 0)) * 26vh)); width: calc(100% - 2 * var(--edge)); background: none; }
   .scrolly-intro .step { width: auto; }
-  .scrolly-intro .step-wide { opacity: 1; padding-top: calc(var(--nav) + 8px); grid-template-rows: auto; }
+  .scrolly-intro .step-wide { opacity: 1; padding: calc(var(--nav) + 8px) 0 104px; grid-template-rows: auto; }
   .scrolly-intro .step-wide .card { padding: 22px 20px 24px; }
 }
 
@@ -467,6 +468,6 @@ details.fold[open] { padding-bottom: 20px; }
 }
 /* the last card of the opening covers the map's key, so the key steps aside */
 .intro-notes { transition: opacity 0.35s; }
-.scrolly-intro:has(.step-wide.is-active) .intro-notes { opacity: 0; }
+.scrolly-intro:has(.step-wide.is-active) .intro-notes { opacity: 0 !important; } /* bindHero sets it inline */
 /* words over the dots of the opening map stay readable */
 #hero-title p { text-shadow: 0 0 5px var(--paper), 0 0 5px var(--paper), 0 0 10px var(--paper); }

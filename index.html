@@ -95,8 +95,9 @@
             <p>These disasters hit coastal and inland states, big cities and farm towns, states that lean Republican and states that lean Democratic.</p>
             <p class="so" data-tone="map">Whichever story you believe, this is everyone's map.</p>
             <p>So let's test both with the data. We'll follow four disasters all the way through: heat waves, wildfire, tornadoes and hurricanes.</p>
-            <a class="next-link" href="#q1">Start with part 1: Is it happening more often?</a>
-          </div></div>
+          </div>
+            <a class="next-part" href="#q1"><span class="next-label">Scroll for part 1</span><span class="next-title">Is it happening more often?</span><span class="next-arrow" aria-hidden="true">↓</span></a>
+          </div>
         </div>
       </section>
 
@@ -728,7 +729,7 @@
         <div class="scrolly-graphic">
           <p class="fig-line"><span>Figure 6</span> Attribution studies, by disaster</p>
           <div id="q4-chart" class="chart-container"><p class="loading">Loading studies…</p></div>
-          <p class="fig-source">Source: Carbon Brief; Q1 sources for how often each disaster happens <a class="to-sources" href="#src-q4">Notes and sources</a></p>
+          <p class="fig-source">Source: Carbon Brief; Part 1 sources for how often each disaster happens <a class="to-sources" href="#src-q4">Notes and sources</a></p>
         </div>
         <div class="scrolly-steps">
           <div class="step" data-step="1" data-focus="heat wildfire hurricane" data-callouts="q4-square q4-none q4-inconclusive"><div class="card">
@@ -938,13 +939,13 @@
         <ul>
           <li><b>Two damage sources.</b> Hurricane and wildfire damage is NOAA's official estimate from its Billion-Dollar Disasters list. Tornado and heat damage (property + crops) comes from NOAA's Storm Events Database, because the list has no separate category for them.</li>
           <li><b>Why not one source?</b> Storm Events leaves out much of the damage from recent big disasters. It records about $16 billion for Hurricane Ian (2022), against $112 billion in the official list, and $0 for the January 2025 Los Angeles fires. Used alone, it would make hurricane damage look like it fell.</li>
-          <li><b>What the list leaves out:</b> hurricanes and wildfires that cost less than $1 billion (after inflation). NOAA has stopped updating it, so Q2 ends in 2024 and the 2025 Los Angeles fires are not included.</li>
+          <li><b>What the list leaves out:</b> hurricanes and wildfires that cost less than $1 billion (after inflation). NOAA has stopped updating it, so Part 2 ends in 2024 and the 2025 Los Angeles fires are not included.</li>
           <li><b>Places:</b> the 50 states and DC, because the housing counts cover only those. We removed three storms that mainly hit territories: Maria (2017), Fiona (2022) and Typhoon Mawar (2023). Irma's (2017) official cost can't be split, so it may include some damage in territories.</li>
           <li><b>Deaths</b> are direct deaths in Storm Events, 2000–2024. Hurricane deaths include storm surge, plus flood, rain and wind events whose NOAA description names a hurricane, tropical storm or tropical depression.</li>
           <li><b>Adjusting:</b> each year's damage is first put in 2000s prices (CPI), then scaled to the 2000s number of homes. This uses the national number of homes. It can't show that coasts or fire-prone areas may have grown faster. Piles show the average per year, so five years (2020–24) can be compared with ten.</li>
           <li><b>Verdicts:</b> "still higher than the 2000s" means 2020–24 is at least 25% above the 2000s after both adjustments. That cutoff is ours, for readability. It isn't a scientific test.</li>
           <li><b>One bad year:</b> each year's share is worked out in the dollars of the day.</li>
-          <li><b>Different from Q1 and Q3:</b> Q2 counts damage from any tropical storm or hurricane on NOAA's list. Q1 counts Atlantic storms, and Q3 counts major US landfalls.</li>
+          <li><b>Different from Part 1 and Part 3:</b> Part 2 counts damage from any tropical storm or hurricane on NOAA's list. Part 1 counts Atlantic storms, and Part 3 counts major US landfalls.</li>
         </ul>
         <h3>Sources</h3>
         <ul class="sources">
@@ -961,9 +962,9 @@
         <p>Each row has its own scale, so compare <em>when</em> the peaks happen, not how tall they are across rows. Faded bars can't be compared with today. A hollow dot marks a higher year from that faded period. Heat data ends in 2021.</p>
         <ul>
           <li><b>Wildfire</b> joins two sources at 1983. They overlap in 1983–2000, and the older one is higher in every overlap year except 1991. 1983 is the year the two counts differ most (the older count is 3.8 times the official one); in 1984–2000 the older count ranges from 0.8 to 2 times the official one. NIFC's 2004 figure leaves out North Carolina state lands.</li>
-          <li><b>Heat</b> uses EPA's national heat wave index, which starts in 1895. Q1 uses a different EPA dataset, covering 50 cities from the 1960s on.</li>
+          <li><b>Heat</b> uses EPA's national heat wave index, which starts in 1895. Part 1 uses a different EPA dataset, covering 50 cities from the 1960s on.</li>
           <li><b>Tornadoes</b> are EF3 and stronger, one row per tornado (<code>sg = 1</code>). Weak tornadoes are left out because they were undercounted in the past.</li>
-          <li><b>Hurricanes</b> are storms that crossed the mainland US coast with winds of 96 knots or more. This is a different measure from Q1, which counts all Atlantic storms. Frederic (1979) and Allen (1980) are added by hand, because NOAA's file has no landfall marker for them.</li>
+          <li><b>Hurricanes</b> are storms that crossed the mainland US coast with winds of 96 knots or more. This is a different measure from Part 1, which counts all Atlantic storms. Frederic (1979) and Allen (1980) are added by hand, because NOAA's file has no landfall marker for them.</li>
           <li>Our hurricane counts are one lower than NOAA's official list in some decades. NOAA also includes a few storms with lower landfall winds, such as Gloria (1985).</li>
         </ul>
         <h3>Sources</h3>
@@ -990,15 +991,16 @@
           <li>The hurricane row includes one study of an active Hawaiian (Pacific) hurricane season; the other hurricane studies are Atlantic.</li>
         </ul>
         <h3>How often each disaster happens (the last view of the chart)</h3>
-        <p>From the Q1 datasets, 2010s decade averages: heat waves per year in a typical big US city (EPA, average across 50 metro areas: 5.96); tornadoes per year (NOAA SPC, all ratings: 1,207); Atlantic hurricanes per year (NOAA HURDAT2, storms that reached hurricane strength: 7.2); wildfires per year (NIFC: 64,072).</p>
+        <p>From the Part 1 datasets, 2010s decade averages: heat waves per year in a typical big US city (EPA, average across 50 metro areas: 5.96); tornadoes per year (NOAA SPC, all ratings: 1,207); Atlantic hurricanes per year (NOAA HURDAT2, storms that reached hurricane strength: 7.2); wildfires per year (NIFC: 64,072).</p>
         <h3>Sources</h3>
         <ul class="sources">
           <li><b>Studies:</b> Carbon Brief. <a href="https://interactive.carbonbrief.org/attribution-studies/">Attribution studies of extreme weather</a>.</li>
           <li><b>Heat extremes and human influence:</b> IPCC, AR6 Working Group I. <a href="https://www.ipcc.ch/report/ar6/wg1/chapter/summary-for-policymakers/">Summary for Policymakers</a>, section A.3.</li>
-          <li><b>How often each disaster happens:</b> the Q1 sources (EPA, NOAA SPC, NOAA HURDAT2 and NIFC).</li>
+          <li><b>How often each disaster happens:</b> the Part 1 sources (EPA, NOAA SPC, NOAA HURDAT2 and NIFC).</li>
         </ul>
       
       </details>
+      <p class="made-by">Made by Pratyusha Vellala</p>
     </section>
   </main>
 
