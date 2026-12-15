@@ -1,8 +1,8 @@
-// The line at the top: four dots, one per question, and a fill that shows how far through the story
-// you are. Scrolling down shows only the line; scrolling up (or hovering) brings the names back.
+// The line at the top: a dot for the intro and each part, a small one for the sources at the end, and a
+// fill that shows how far through the story you are. Scrolling down shows only the line; scrolling up (or hovering) brings the names back.
 //   createProgress(nav, parts, { onJump(name) {} });
-//   parts: [{ name: "q1", label: "More often?", el: <section> }, ...]
-const FIRST = 0.1, GAP = 0.25; // where the dots sit along the line, 0 to 1: the intro comes before the first
+//   parts: [{ name: "q1", label: "More often?", el: <section>, at: 0.18, small: false }, ...]
+//   at = where the dot sits along the line, 0 to 1. The first part must start the page.
 
 const make = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -14,9 +14,9 @@ export function createProgress(nav, parts, { onJump }) {
   const line = make("div", { className: "progress-line" });
   const fill = make("span", { className: "progress-fill" });
   line.append(make("span", { className: "progress-track" }), fill);
-  const stops = parts.map((part, i) => {
-    const at = FIRST + i * GAP;
-    const link = make("a", { href: `#${part.el.id}`, className: "stop" },
+  const stops = parts.map((part) => {
+    const { at } = part;
+    const link = make("a", { href: `#${part.el.id}`, className: part.small ? "stop stop-small" : "stop" },
       make("span", { className: "stop-label", textContent: part.label }));
     link.style.left = `${at * 100}%`;
     link.addEventListener("click", () => onJump(part.name));
@@ -34,11 +34,11 @@ export function createProgress(nav, parts, { onJump }) {
       nav.classList.toggle("is-open", y < last && y > 0);
       last = y;
     }
-    const here = window.innerHeight * 0.4; // a question is reached when its page fills most of the screen
+    const here = window.innerHeight * 0.4; // a part is reached when its page fills most of the screen
     const tops = stops.map((s) => s.el.getBoundingClientRect().top);
     const end = document.documentElement.scrollHeight - window.innerHeight - y + here;
-    const now = tops.findLastIndex((top) => top <= here); // -1 = still in the intro
-    const from = now < 0 ? { top: here - y, at: 0 } : { top: tops[now], at: stops[now].at };
+    const now = Math.max(0, tops.findLastIndex((top) => top <= here));
+    const from = { top: tops[now], at: stops[now].at };
     const to = now + 1 < stops.length ? { top: tops[now + 1], at: stops[now + 1].at } : { top: end, at: 1 };
     const part = Math.min(1, Math.max(0, (here - from.top) / Math.max(1, to.top - from.top)));
     fill.style.transform = `scaleX(${from.at + (to.at - from.at) * part})`;

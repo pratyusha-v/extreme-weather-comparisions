@@ -99,7 +99,7 @@ export function createCallCard(container, questionId, calls) {
   const card = el("div", { role: "group", className: "ew-card", ariaLabel: `Make your call: ${q.title}` });
   card.append(
     el("h3", { textContent: `Make your call: ${q.title}` }),
-    el("p", { textContent: "Which side does the data back? Guess now, check at the end of this question." })
+    el("p", { textContent: "Which side does the data back? Guess now, check at the end of this part." })
   );
 
   const buttons = [];
@@ -180,7 +180,7 @@ export function createScoreboard(container, calls, answerKey, questionId) {
   };
   const closedRow = (q, i) => el("tr", { className: "ew-closed" },
     el("th", { scope: "row", textContent: q.title }),
-    el("td", { colSpan: DISASTERS.length, textContent: `Opens after question ${i + 1}` }));
+    el("td", { colSpan: DISASTERS.length, textContent: `Opens after part ${i + 1}` }));
 
   const render = (state) => {
     const here = scoreOf(state, QUESTIONS[upTo]);
@@ -190,9 +190,9 @@ export function createScoreboard(container, calls, answerKey, questionId) {
     const headline = isLast
       ? (all.tried ? `You matched the data on ${matched(all)} calls.` : "Here's the full picture.")
       : (here.tried ? `You matched the data on ${matched(here)}.` : "Here's what the data says.");
-    const sub = isLast ? "Look across each row: not one question has a single answer for every disaster."
+    const sub = isLast ? "Look across each row: no part has a single answer for every disaster."
       : upTo > 0 && all.tried ? `That makes ${matched(all)} so far.` : "The other rows open as you go.";
-    const head = el("tr", {}, el("th", { textContent: "Question" }),
+    const head = el("tr", {}, el("th", { textContent: "Part" }),
       ...DISASTERS.map((d) => el("th", {}, el("span", { className: "ew-swatch", style: `background:${d.color}` }), d.label)));
     board.replaceChildren(
       el("p", { className: "ew-total", textContent: headline }),

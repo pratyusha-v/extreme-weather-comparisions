@@ -13,8 +13,8 @@ img/grain.png     the faint paper texture
 js/data.js        loaders + decadeRate, yearlyCounts, series, countSeries
 js/charts.js      countRow, rowChart, countChart, pctChart builders
 js/main.js        scroll cards, which chart state each card shows, and where each figure is pinned
-js/progress.js    the line at the top: one dot per question; names show when scrolling up or hovering
-js/pages.js       one page per scroll, links to the sources at the end, and "Back to reading"
+js/progress.js    the line at the top: a dot for the intro and each part, a small one for the sources; names show when scrolling up or hovering
+js/pages.js       one page per scroll, links to the sources at the end, "Back to reading" and "Back to top"
 js/callouts.js    labels that point at the charts and fade in and out
 js/morph.js       animates the Q1 charts between states
 js/intro.js       the opening map: tilted hero, where each kind of weather hits, then all ten kinds at once

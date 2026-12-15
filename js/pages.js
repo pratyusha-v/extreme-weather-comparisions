@@ -1,8 +1,9 @@
 // Pages: the story moves one screen at a time. The locking itself is CSS scroll snapping (see "Pages" in
-// style.css), which works with touch, trackpads and the keyboard. This file adds three things:
+// style.css), which works with touch, trackpads and the keyboard. This file adds four things:
 //   1. one notch of a mouse wheel moves one page (snapping alone would need several)
 //   2. the line at the top takes the colours of the page under it
 //   3. links to the sources at the end, and the button that brings you back
+//   4. a "Back to top" button when scrolling up
 const PAGES = "#hero, .step, .page";
 
 export function createPages(nav) {
@@ -55,16 +56,18 @@ export function createPages(nav) {
   const back = document.querySelector(".back-to-reading");
   let place = null; // the page the reader left, and how far into it they were
   document.addEventListener("click", (e) => {
-    const link = e.target.closest("a.to-sources");
+    const link = e.target.closest('a.to-sources, a.stop[href="#sources"]');
     if (!link) return;
-    e.preventDefault();
     const page = pages[at(window.innerHeight * 0.4)];
+    if (page === sources) return;
     place = { page, into: -page.getBoundingClientRect().top };
+    back.hidden = false;
+    if (link.matches(".stop")) return; // the dot goes to the top of the sources, like any link
+    e.preventDefault();
     const fold = document.querySelector(link.getAttribute("href"));
     sources.querySelectorAll("details").forEach((d) => { d.open = d === fold; });
     fold.scrollIntoView({ block: "start" });
     fold.querySelector("summary").focus({ preventScroll: true });
-    back.hidden = false;
   });
   back.addEventListener("click", () => {
     back.hidden = true;
@@ -73,4 +76,18 @@ export function createPages(nav) {
   // scrolled back up to the story by hand: the button has nothing left to do
   new IntersectionObserver(([entry]) => { if (!entry.isIntersecting && entry.boundingClientRect.top > 0) back.hidden = true; })
     .observe(sources);
+
+  // ---- 4. back to top: offered whenever the reader scrolls up ----
+  const toTop = document.querySelector(".back-to-top");
+  let last = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    if (y < window.innerHeight * 0.5) toTop.hidden = true;
+    else if (Math.abs(y - last) > 6) toTop.hidden = y > last;
+    if (Math.abs(y - last) > 6) last = y;
+  }, { passive: true });
+  toTop.addEventListener("click", () => {
+    toTop.hidden = back.hidden = true;
+    document.querySelector('.stop[href="#intro"]').click(); // same as the first dot
+  });
 }

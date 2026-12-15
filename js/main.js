@@ -180,9 +180,10 @@ function resetPart(name) {
     apply(chart);
   });
 }
-createProgress(nav, [["q1", "More often?"], ["q2", "Why are costs rising?"],
-  ["q3", "Worse in the past?"], ["q4", "Can we blame climate?"]]
-  .map(([name, label]) => ({ name, label, el: document.getElementById(name) })), { onJump: resetPart });
+createProgress(nav, [["intro", "Intro", 0], ["q1", "More often?", 0.17], ["q2", "Why are costs rising?", 0.38],
+  ["q3", "Worse in the past?", 0.59], ["q4", "Can we blame climate?", 0.8], ["sources", "Sources", 1]]
+  .map(([name, label, at]) => ({ name, label, at, small: name === "sources", el: document.getElementById(name) })),
+  { onJump: resetPart });
 createPages(nav);
 
 // A reload starts at the top (or at the part named in the link). Otherwise it could land between
