@@ -10,7 +10,11 @@ function plotChart(el, build) {
   let data = null;
   const draw = (animate) => {
     if (!data || !el.offsetParent) return; // not loaded yet, or in a hidden tab
-    swapAnimated(el, build(data, step, el.clientWidth), { animate });
+    swapAnimated(el, build(data, step, el.clientWidth, window.innerHeight), { animate });
+    // pin the chart centred in the window (narrow screens pin it to the top, see style.css)
+    const graphic = el.closest(".scrolly-graphic");
+    graphic.style.top = window.innerWidth > 900
+      ? `${Math.max(8, (window.innerHeight - graphic.offsetHeight) / 2)}px` : "";
   };
   return {
     setData(d) { data = d; draw(false); },
@@ -25,9 +29,9 @@ function plotChart(el, build) {
 
 const charts = {
   count: plotChart(document.getElementById("count-chart"),
-    (d, step, width) => countChart(d.countSeries, { step, width })),
+    (d, step, width, viewport) => countChart(d.countSeries, { step, width, viewport })),
   pct: plotChart(document.getElementById("pct-chart"),
-    (d, step, width) => pctChart(d.series, d.yDomain, { step, width })),
+    (d, step, width, viewport) => pctChart(d.series, d.yDomain, { step, width, viewport })),
   q4: null // created once the studies are loaded
 };
 let pendingQ4Step = null;
@@ -69,7 +73,8 @@ showTab(location.hash.slice(1) || "q1");
 let resizeTimer;
 let lastWidth = window.innerWidth;
 window.addEventListener("resize", () => {
-  if (window.innerWidth === lastWidth) return; // ignore height-only resizes (mobile address bar)
+  // on phones, ignore height-only resizes (the address bar showing and hiding)
+  if (window.innerWidth === lastWidth && window.innerWidth <= 900) return;
   lastWidth = window.innerWidth;
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => Object.values(charts).forEach((c) => c?.resize()), 150);

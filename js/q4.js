@@ -6,7 +6,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 // ---- Rows (order = top to bottom) ----
 export const ROWS = [
   { key: "heat", label: "Heat waves", color: "#d6604d" },
-  { key: "wildfire", label: "Wildfire", color: "#c98b2b" },
+  { key: "wildfire", label: "Wildfire", color: "#c08a2b" },
   { key: "tornado", label: "Tornadoes", color: "#5e7fa8" },
   { key: "hurricane", label: "Hurricanes", color: "#3f9c8f" }
 ];
@@ -15,7 +15,7 @@ export const ROWS = [
 // If the Q1 data files change, recheck these numbers.
 const FREQUENCY = {
   heat: { value: 6, caption: ["heat waves a year,", "typical big US city"] },
-  wildfire: { value: null, caption: ["Not in our", "Q1 data yet"] },
+  wildfire: { value: 64072, caption: ["wildfires a year", "in the US"] },
   tornado: { value: 1207, caption: ["tornadoes a year", "in the US"] },
   hurricane: { value: 7, caption: ["Atlantic hurricanes", "a year"] }
 };

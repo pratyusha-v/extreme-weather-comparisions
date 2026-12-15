@@ -59,6 +59,13 @@ async function loadTornadoes() {
   return rows.filter((d) => d.sg === 1);
 }
 
+// NIFC yearly totals: one row per year (year, fires, acres), 1983-2025.
+// NIFC posts no official data before 1983, so earlier years are "not recorded".
+async function loadWildfire() {
+  const rows = await d3.csv("data/wildfireq1.csv", d3.autoType);
+  return new Map(rows.map((d) => [d.year, d]));
+}
+
 // ---- Helpers ----
 
 // "Long-lived" storm, following Landsea et al. (2010): more than 2 days (8 six-hour periods)
@@ -90,14 +97,29 @@ export function yearlyCounts(rows, yearOf, test = () => true) {
   );
 }
 
+// The same two helpers for data that is already yearly totals (wildfire), not one row per event.
+// Average of the yearly values in each decade (only years present).
+export function decadeMean(byYear, key) {
+  const groups = d3.rollup([...byYear.values()], (v) => d3.mean(v, (d) => d[key]), (d) => decadeOf(d.year));
+  return new Map(config.decades.map((dec) => [dec, groups.get(dec) ?? NaN]));
+}
+
+// Year -> value for the count chart (null = not recorded).
+export function yearlyFromTotals(byYear, key) {
+  return new Map(
+    d3.range(yearRange.start, yearRange.end + 1).map((y) => [y, byYear.has(y) ? byYear.get(y)[key] : null])
+  );
+}
+
 // ---- Build everything the charts need ----
 export async function loadAll() {
-  const [heatRate, storms, tornadoes] = await Promise.all([loadHeat(), loadStorms(), loadTornadoes()]);
+  const [heatRate, storms, tornadoes, wildfire] =
+    await Promise.all([loadHeat(), loadStorms(), loadTornadoes(), loadWildfire()]);
 
   // % chart data.
   // raw   = what a headline would count
   // clean = the count once known record-keeping bias is removed
-  // To add wildfire later: add one more object with the same shape.
+  // base  = the decade this row is compared with (default: config.base)
   const series = [
     {
       key: "heat",
@@ -125,12 +147,37 @@ export async function loadAll() {
       raw: decadeRate(storms, (d) => d.year, (d) => d.namedStorm),
       clean: decadeRate(storms, (d) => d.year, longLived),
       cleanNote: "Storms lasting more than 2 days (Landsea et al. 2010 method)"
+    },
+    {
+      key: "wildfire",
+      label: "Wildfires",
+      unit: "fires per year (NIFC) · vs 1990s",
+      color: "#c08a2b",
+      base: "1990s",                 // NIFC has no official data before 1983
+      raw: decadeMean(wildfire, "fires"),
+      clean: decadeMean(wildfire, "fires"),
+      cleanNote: "No filter. NIFC has no official data before 1983, so this row starts in the 1990s"
+    },
+    {
+      key: "acres",
+      label: "Acres burned",
+      unit: "acres per year (NIFC) · vs 1990s",
+      color: "#8a6420",
+      base: "1990s",
+      raw: decadeMean(wildfire, "acres"),
+      clean: decadeMean(wildfire, "acres"),
+      cleanNote: "No filter. Size, not frequency: shown because fewer fires burn more land"
     }
   ].map((s) => {
-    const pct = (m, dec) => (m.get(dec) / m.get(config.base) - 1) * 100;
+    const base = s.base ?? config.base;
+    const firstIndex = config.decades.indexOf(base);
+    // decades before the row's own baseline are NaN, which the chart leaves blank
+    const pct = (m, dec) =>
+      config.decades.indexOf(dec) < firstIndex ? NaN : (m.get(dec) / m.get(base) - 1) * 100;
     const v = pct(s.clean, config.verdictDecade);
     return {
       ...s,
+      base,
       bars: config.decades.map((decade) => ({
         key: s.key,
         decade,
@@ -147,8 +194,8 @@ export async function loadAll() {
   const meta = Object.fromEntries(series.map((s) => [s.key, s]));
   const decadeIndex = (y) => Math.floor((y - yearRange.start) / 10); // 0 for 1900s, 1 for 1910s ...
 
-  const yearly = (key, unit, raw, clean) => ({
-    key, unit, kind: "yearly",
+  const yearly = (key, unit, raw, clean, yFormat) => ({
+    key, unit, kind: "yearly", yFormat,
     label: meta[key].label, color: meta[key].color, cleanNote: meta[key].cleanNote,
     rows: [...raw.keys()].map((year) => ({
       year,
@@ -177,11 +224,17 @@ export async function loadAll() {
       yearlyCounts(tornadoes, (d) => d.yr, (d) => d.mag >= 1)),
     yearly("hurricane", "named storms per year (HURDAT2)",
       yearlyCounts(storms, (d) => d.year, (d) => d.namedStorm),
-      yearlyCounts(storms, (d) => d.year, longLived))
+      yearlyCounts(storms, (d) => d.year, longLived)),
+    yearly("wildfire", "fires per year (NIFC)",
+      yearlyFromTotals(wildfire, "fires"),
+      yearlyFromTotals(wildfire, "fires"), "~s"),   // "~s": 50k, 10M
+    yearly("acres", "acres burned per year (NIFC)",
+      yearlyFromTotals(wildfire, "acres"),
+      yearlyFromTotals(wildfire, "acres"), "~s")
   ];
 
   // Shared y-scale for the % chart: same scale on every row makes the shapes comparable.
-  const all = series.flatMap((s) => s.bars.flatMap((b) => [b.raw, b.clean]));
+  const all = series.flatMap((s) => s.bars.flatMap((b) => [b.raw, b.clean])).filter(Number.isFinite);
   const yDomain = [Math.min(0, d3.min(all)) - 35, d3.max(all) + 25];
 
   return { series, countSeries, yDomain };

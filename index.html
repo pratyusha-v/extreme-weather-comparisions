@@ -43,6 +43,7 @@
         <li><b>Take out what changed in the counting</b>, using categories that are already in the official records, and follow published research on which categories are affected. (That's Side B's argument, tested.)</li>
         <li><b>Whatever is left is the best answer we have.</b></li>
       </ol>
+      <p>For wildfires we can only compare the decades since official records began in 1983, so that row starts later than the others.</p>
       <p>Scroll through each step, and watch which bars survive.</p>
     </header>
 
@@ -61,7 +62,7 @@
       <div class="scrolly-steps">
         <div class="step" data-step="1">
           <p class="step-kicker">Step 1 · Raw counts</p>
-          <p>Start with what a headline would count: every tornado on record, every named Atlantic storm, every heat wave.</p>
+          <p>Start with what a headline would count: every tornado on record, every named Atlantic storm, every heat wave, every wildfire.</p>
           <p>On this view tornadoes jump in the early 1990s and never come back down, and named storms pile up after 2000. This is the picture Side A shares.</p>
         </div>
         <!-- Step 2 is split over several cards so each fits on screen; they all keep the chart at step 2. -->
@@ -85,6 +86,11 @@
           <p>We don't filter anything. EPA measures heat waves at one long-running weather station (mostly at airports) in each of 50 large metro areas. EPA notes that some of the increase may come from cities growing around those stations, and it doesn't adjust for that.</p>
         </div>
         <div class="step" data-step="2">
+          <p class="step-kicker">Wildfires</p>
+          <p>We don't filter anything. The National Interagency Fire Center publishes official wildfire counts only from 1983 on, because before then the federal agencies didn't track fires the way they do now. So we leave out the older years entirely, and compare against the 1990s.</p>
+          <p>We also show acres burned, because that's where the change is.</p>
+        </div>
+        <div class="step" data-step="2">
           <p>Grey bars show every event in the original record. Coloured bars show only the events that can be compared fairly across decades. The grey gap above each coloured bar is what we set aside, and why is explained above.</p>
         </div>
       </div>
@@ -92,7 +98,7 @@
 
     <section>
       <h2>Compared with the 1960s</h2>
-      <p>Each bar is the decade's average per year, as a % change from the 1960s. Every row shares one scale, so the shapes can be compared directly.</p>
+      <p>Each bar is the decade's average per year, as a % change from the 1960s. The two wildfire rows are compared with the 1990s instead, because official records only start in 1983. Every row shares one scale, so the shapes can be compared directly.</p>
     </section>
 
     <section class="scrolly" data-chart="pct">
@@ -102,18 +108,20 @@
       <div class="scrolly-steps">
         <div class="step" data-step="1">
           <p class="step-kicker">Step 1 · Raw counts</p>
-          <p>Average each decade and compare it with the 1960s. Counted raw, everything looks like it's rising: tornadoes are up 77% in the 2010s, named storms 35%, heat waves 175%.</p>
+          <p>Average each decade and compare it with the 1960s. Counted raw, most of it looks like it's rising: tornadoes are up 77% in the 2010s, named storms 35%, heat waves 175%.</p>
+          <p>Wildfires are the exception. Measured against the 1990s, there were 18% fewer fires a year in the 2010s, but they burned 106% more acres.</p>
         </div>
         <div class="step" data-step="2">
           <p class="step-kicker">Step 2 · Remove record-keeping bias</p>
           <p>Keep only the comparable events and the tornado rise mostly disappears: EF1+ tornadoes in the 2010s are 9% above the 1960s, against 77% for all tornadoes.</p>
           <p>Atlantic storms lasting more than two days are up 29%, against 35% for all named storms. Short-lived storms explain part of the raw rise, but not all of it.</p>
-          <p>Heat waves aren't filtered, so their bars stay where they were: +175%.</p>
+          <p>Heat waves and wildfires aren't filtered, so their bars stay where they were.</p>
         </div>
         <div class="step" data-step="3">
           <p class="step-kicker">Step 3 · Verdict</p>
           <p>Judged on the 2010s, the last full decade, with anything within ±25% counted as roughly flat:</p>
           <p><b>Heat waves and Atlantic storms are rising. Tornadoes are roughly flat.</b></p>
+          <p><b>The number of wildfires is roughly flat too, but the acres they burn are rising</b> (both against the 1990s).</p>
           <p class="step-note">"Rising" says what the records show, not why. For Atlantic storms, NOAA scientists link the recent rise mainly to cleaner air and natural cycles. For tornadoes, NOAA cautions that a flat EF1+ count doesn't rule out some real change from climate.</p>
           <p class="step-note">The 2020s (dashed) are only partly in. There, EF1+ tornadoes are +33% and longer-lived storms +54%. Too early to call, but worth watching.</p>
         </div>
@@ -140,35 +148,39 @@
           <p>Side B is right that early records missed many storms. Most of the long-term rise in recorded storms comes from short-lived storms lasting two days or less, which modern tools can now detect (Landsea et al., 2010). But even after dropping those, storms lasting more than two days rose about 29% from the 1960s to the 2010s, so there is still a real rise.</p>
           <p class="caveat">Side A is only partly right about why: NOAA's GFDL scientists link the rise since the 1980s mainly to cleaner air (less aerosol pollution) and natural ocean cycles, and they say the long-term record, adjusted for missed storms, shows little trend. Researchers still disagree here.</p>
         </div>
-        <div class="verdict-card pending" style="--c:#bbb">
-          <h3>Wildfire <span class="verdict-tag">Coming</span></h3>
-          <p>No verdict until the data is added.</p>
+        <div class="verdict-card" style="--c:#8a6420">
+          <h3>Wildfires <span class="verdict-tag">Not more of them, but much bigger · Neither side has the whole story</span></h3>
+          <p>The number of wildfires hasn't gone up: about 79,000 a year in the 1990s, about 64,000 a year in the 2010s (NIFC). But the land they burn roughly doubled, from about 3.3 million acres a year to about 6.8 million, so the average fire burns about two and a half times as much land.</p>
+          <p>Side A is wrong that wildfires are happening more often, and right that they are getting worse. Side B's "we just detect more" doesn't explain this: if detection were driving it, we'd expect the number of fires to climb, and it hasn't. Why fires are burning more land is a separate question.</p>
+          <p class="caveat">One caution: NIFC's official record only starts in 1983, so we can't say from this data how today compares with earlier in the century.</p>
         </div>
       </div>
 
       <h3>How each side went wrong</h3>
-      <p><b>Side A</b> treats every raw count as a measure of the weather. But a count is a measurement of the weather <em>and</em> of how hard we were looking. When the looking improves, as it did with Doppler radar in the 1990s or satellites in the 1960s, the count goes up even if the weather doesn't. Tornadoes are the clearest case.</p>
+      <p><b>Side A</b> treats every raw count as a measure of the weather. But a count is a measurement of the weather <em>and</em> of how hard we were looking. When the looking improves, as it did with Doppler radar in the 1990s or satellites in the 1960s, the count goes up even if the weather doesn't. Tornadoes are the clearest case. And "more often" isn't the only way things can get worse: wildfires aren't more frequent, but they're far larger.</p>
       <p><b>Side B</b> takes a true point about some records and stretches it to all of them. "We detect more now" really does explain weak tornadoes and short-lived storms. It doesn't explain heat waves, which come from the same kind of thermometer in the same places for decades. Using a detection argument to dismiss a thermometer record is where Side B breaks down.</p>
       <p>Both sides make the same move: they pick the disaster that proves their point and treat it as the whole story. That's why this page tests all four disasters with the same method.</p>
 
       <h3>A more accurate conclusion</h3>
-      <p class="takeaway">Some extreme weather is happening more often, and some isn't. Heat waves in US cities clearly are. Atlantic storms have increased since the 1980s, though scientists are still working out how much and why. Tornadoes, counted fairly, show no clear rise in how often they happen. The way to tell the difference is to ask how each event was counted, and whether that changed over time.</p>
+      <p class="takeaway">Some extreme weather is happening more often, and some isn't. Heat waves in US cities clearly are. Atlantic storms have increased since the 1980s, though scientists are still working out how much and why. Tornadoes, counted fairly, show no clear rise in how often they happen. Wildfires aren't more frequent either, but they burn about twice as much land as in the 1990s. The way to tell the difference is to ask how each event was counted, and what exactly is being counted.</p>
 
       <h3>What we still don't know</h3>
       <ul>
         <li>How much of the heat-wave rise comes from cities growing around weather stations (EPA doesn't adjust for it).</li>
         <li>How many storms were missed in early records. The adjustments are estimates with real uncertainty.</li>
         <li>What's driving the recent rise in Atlantic storms. Researchers disagree.</li>
+        <li>Wildfire records only start in 1983, and NIFC doesn't explain how fires and acres are counted. The 1983–84 fire counts are unusually low, with no explanation from NIFC.</li>
         <li>The 2020s aren't finished, so those bars are partial.</li>
         <li>"Rising" vs "roughly flat" uses a ±25% cut-off that we chose for readability. It's not a scientific test.</li>
       </ul>
 
       <h3>How to check the next claim yourself</h3>
-      <p>Before you share a chart about extreme weather, ask three questions:</p>
+      <p>Before you share a chart about extreme weather, ask four questions:</p>
       <ol class="checklist">
         <li><b>Was this counted the same way the whole time?</b> New radar, satellites or reporting rules can make a count jump overnight.</li>
         <li><b>Which events are included?</b> Weak, brief events are the easiest to miss in old records.</li>
         <li><b>Is the same claim true for other disasters?</b> If it only works for one, it's probably being picked to fit.</li>
+        <li><b>What's being measured: how many, or how big?</b> The number of wildfires and the land they burn tell different stories.</li>
       </ol>
     </section>
 
@@ -176,8 +188,8 @@
       <h2>Methods &amp; sources</h2>
 
       <h3>How the verdict works</h3>
-      <p>"Rising" means the 2010s average is more than 25% above the 1960s; "Roughly flat" means within ±25%. This threshold is our own choice for readability, not a scientific test. The 2020s bars are a partial decade (heat through 2023; storms and tornadoes through 2025) and don't decide the verdict.</p>
-      <p>The percentages on this page (for example +77%, +9% and +29%) are computed by this project from the SPC tornado database and NHC's HURDAT2, using the filters below.</p>
+      <p>"Rising" means the 2010s average is more than 25% above the 1960s (the 1990s for the two wildfire rows); "Roughly flat" means within ±25%. This threshold is our own choice for readability, not a scientific test. The 2020s bars are a partial decade (heat through 2023; storms, tornadoes and wildfires through 2025) and don't decide the verdict.</p>
+      <p>The percentages on this page (for example +77%, +9% and +29%) are computed by this project from the SPC tornado database, NHC's HURDAT2, EPA's heat wave averages and NIFC's wildfire totals, using the methods below.</p>
 
       <h3>What we filter, and the limits of each filter</h3>
       <p>Every filter keeps or drops events using a label that is already in the original dataset. We don't estimate or edit any values.</p>
@@ -205,12 +217,21 @@
         <li><b>Limits (as EPA lists them):</b> urban growth since 1961 may account for part of the increase, and EPA makes no adjustment for it. Some stations were relocated between 1961 and 2023. Some large metro areas lacked data and are excluded (New York City, Houston, Minneapolis–St. Paul, Denver). Coverage is sparse in less densely populated areas, averages are not population-weighted, and all stations are at airports.</li>
       </ul>
 
+      <h4>Wildfires (National Interagency Fire Center)</h4>
+      <ul>
+        <li><b>Removed:</b> nothing.</li>
+        <li><b>What it measures:</b> total US wildland fires and acres burned per year, 1983–2025, from NIFC's "Wildfires and Acres" table. The National Interagency Coordination Center compiles it from Incident Management Situation Reports by federal, state, local and tribal agencies.</li>
+        <li><b>Why a 1990s baseline:</b> NIFC posts no official data before 1983, because federal agencies didn't track fires with current reporting processes until then. 1983–1989 is also an incomplete decade.</li>
+        <li><b>Limits:</b> 2004 excludes North Carolina state lands (NIFC note). The 1983–84 fire counts are far lower than later years and NIFC gives no reason; they pull down the 1980s average line in the count chart but aren't used in the % chart. NIFC's page doesn't explain how fires or acres are counted.</li>
+      </ul>
+
       <h3>Sources</h3>
       <h4>Data</h4>
       <ul class="sources">
         <li>EPA. Climate Change Indicators: Heat Waves (Figure 1). <a href="https://www.epa.gov/climate-indicators/climate-change-indicators-heat-waves">epa.gov</a>; <a href="https://www.epa.gov/climate-indicators/downloads-indicators-technical-documentation">technical documentation</a>.</li>
         <li>NOAA Storm Prediction Center. Severe Weather Database (tornadoes). <a href="https://www.spc.noaa.gov/wcm/#data">spc.noaa.gov</a>; <a href="https://www.spc.noaa.gov/wcm/data/SPC_severe_database_description.pdf">format specification</a>.</li>
         <li>NOAA National Hurricane Center. HURDAT2 Atlantic best-track database. <a href="https://www.nhc.noaa.gov/data/#hurdat">nhc.noaa.gov</a>; <a href="https://www.aoml.noaa.gov/hrd/hurdat/hurdat2-format.pdf">format description</a>.</li>
+        <li>National Interagency Fire Center (NIFC). Wildfires and Acres (Total Wildland Fires and Acres, 1983–2025). Data compiled by the National Interagency Coordination Center. <a href="https://www.nifc.gov/fire-information/statistics/wildfires">nifc.gov</a> (accessed 2026-12-14).</li>
       </ul>
       <h4>Methods</h4>
       <ul class="sources">
@@ -300,7 +321,7 @@
           <li>The hurricane row includes one study of an active Hawaiian (Pacific) hurricane season; the other hurricane studies are Atlantic.</li>
         </ul>
         <h3>How often each disaster happens (step 5)</h3>
-        <p>From the Q1 datasets, 2010s decade averages: heat waves per year in a typical big US city (EPA, average across 50 metro areas: 5.96); tornadoes per year (NOAA SPC, all ratings: 1,207); Atlantic hurricanes per year (NOAA HURDAT2, storms that reached hurricane strength: 7.2).</p>
+        <p>From the Q1 datasets, 2010s decade averages: heat waves per year in a typical big US city (EPA, average across 50 metro areas: 5.96); tornadoes per year (NOAA SPC, all ratings: 1,207); Atlantic hurricanes per year (NOAA HURDAT2, storms that reached hurricane strength: 7.2); wildfires per year (NIFC: 64,072).</p>
       </section>
     </div>
   </main>

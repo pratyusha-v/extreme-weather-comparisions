@@ -12,7 +12,8 @@ css/style.css
 js/data.js        loaders + decadeRate, yearlyCounts, series, countSeries
 js/charts.js      countRow, rowChart, countChart, pctChart builders
 js/main.js        loads data once, tracks step, render(step) redraws
-data/             heatq1.csv (EPA), hurricanesq1.csv (NOAA HURDAT2), tornadosq1.csv (NOAA SPC)
+data/             heatq1.csv (EPA), hurricanesq1.csv (NOAA HURDAT2), tornadosq1.csv (NOAA SPC),
+                  wildfireq1.csv (NIFC), attribution_studiesq4.csv (Carbon Brief)
 ```
 
 ## Run locally
@@ -34,3 +35,5 @@ Vercel: framework preset "Other", no build command, output directory = repo root
 - EPA Climate Change Indicators: Heat Wave Characteristics in the United States by Decade, 1961–2023
 - NOAA HURDAT2, Atlantic basin, 1851–2025
 - NOAA Storm Prediction Center tornado database, 1950–2025
+- NIFC Wildfires and Acres, 1983–2025
+- Carbon Brief extreme-weather attribution studies (Q4)
