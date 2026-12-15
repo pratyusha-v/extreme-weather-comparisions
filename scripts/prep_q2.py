@@ -318,7 +318,7 @@ def map_pacific(events):
                 rows.append(storm)
             continue
         lat, lon = (float(v[:-1]) * (-1 if v[-1] in "SW" else 1) for v in (p[4], p[5]))
-        storm["points"].append((lat, lon))
+        storm["points"].append((lat, lon, int(p[6])))
         storm["hurricane"] |= p[3] == "HU"
     out = []
     for storm in rows:
@@ -326,7 +326,10 @@ def map_pacific(events):
             r"(?i:hurricane|storm|depression|cyclone|remnants of)\s+(?i:" + storm["name"] + r")\b")]
         if storm["hurricane"] and len(said):
             print(f"- {storm['name']} {storm['id'][4:]}: {said.state.value_counts().to_dict()}")
-            out += [{"id": storm["id"], "name": storm["name"], "lat": a, "lon": b} for a, b in storm["points"]]
+            # wind (knots) and the states in those reports, most reports first, are for the map's hover box
+            states = ";".join(said.state.value_counts().index)
+            out += [{"id": storm["id"], "name": storm["name"], "lat": a, "lon": b, "wind": w, "states": states}
+                    for a, b, w in storm["points"]]
     out = pd.DataFrame(out)
     out.to_csv("data/pacificintro.csv", index=False)
     print(f"Wrote data/pacificintro.csv ({out.id.nunique()} Pacific hurricanes linked to US reports)")

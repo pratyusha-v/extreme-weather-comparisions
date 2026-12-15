@@ -52,7 +52,8 @@ export async function loadIntro(base = "data/") {
     byFips: new Map(states.map((d) => [String(d.fips).padStart(2, "0"), d])),
     // Pacific hurricanes that NOAA's reports link to effects in the US (see scripts/prep_q2.py)
     pacific: d3.groups(pacific, (d) => d.id).map(([id, rows]) =>
-      ({ id, name: rows[0].name, points: rows.map((d) => [d.lon, d.lat]) })),
+      ({ id, name: rows[0].name, points: rows.map((d) => [d.lon, d.lat]), peak: d3.max(rows, (d) => d.wind),
+        states: rows[0].states.split(";") })),
     tornadoes: [],     // filled by addStorms()
     hurricanes: []
   };
@@ -66,14 +67,15 @@ const tornadoPoints = (rows) => rows
 // HURDAT2: a header line per storm, then one line per position. Keep storms in the map years
 // that made landfall in the US as a hurricane ("L" + "HU"), and return their whole tracks.
 function hurricaneTracks(text) {
-  const inUS = (lat, lon) => lat >= 24.5 && lat <= 46 && lon >= -98 && lon <= -66 && !(lon < -97 && lat < 25.8);
+  const inUS = (lat, lon) => lat >= 24.5 && lat <= 46 && lon >= -98 && lon <= -66 && !(lon < -97 && lat < 25.8)
+    && !(lon > -79.5 && lat < 28);   // not the Bahamas
   const tracks = [];
   let current = null;
   for (const line of text.split(/\r?\n/)) {
     const p = line.split(",").map((s) => s.trim());
     if (/^AL\d{6}$/.test(p[0])) {
       const year = +p[0].slice(4);
-      current = year >= YEARS[0] && year <= YEARS[1] ? { id: p[0], name: p[1], points: [], hit: false } : null;
+      current = year >= YEARS[0] && year <= YEARS[1] ? { id: p[0], name: p[1], points: [], peak: 0, hit: null } : null;
       if (current) tracks.push(current);
       continue;
     }
@@ -81,7 +83,11 @@ function hurricaneTracks(text) {
     const lat = parseFloat(p[4]) * (p[4].endsWith("S") ? -1 : 1);
     const lon = parseFloat(p[5]) * (p[5].endsWith("W") ? -1 : 1);
     current.points.push([lon, lat]);
-    if (p[2] === "L" && p[3] === "HU" && inUS(lat, lon)) current.hit = true;
+    current.peak = Math.max(current.peak, +p[6]);
+    // the strongest US landfall is the one the hover box describes
+    if (p[2] === "L" && p[3] === "HU" && inUS(lat, lon) && +p[6] > (current.hit?.wind ?? 0)) {
+      current.hit = { wind: +p[6], date: p[0], at: [lon, lat] };
+    }
   }
   return tracks.filter((t) => t.hit);
 }
@@ -113,6 +119,56 @@ export function bindHero(hero, intro, title, note) {
   return onScroll;
 }
 
+// ---------- hover box ----------
+
+const MPH = (knots) => Math.round(knots * 1.15078 / 5) * 5;   // to the nearest 5, as the Hurricane Center does
+const category = (knots) => ["tropical storm", "Category 1", "Category 2", "Category 3", "Category 4", "Category 5"][
+  d3.bisectRight([64, 83, 96, 113, 137], knots)];
+const count = d3.format(",");
+const LIST = new Intl.ListFormat("en-US");
+const REPORTS = { heat: "heat", wildfire: "wildfire", wind: "hurricane-force wind", tornado: "tornado", hurricane: "hurricane or tropical storm" };
+const KIND_ROWS = [...MIX, ["hurricane", "Hurricanes, tropical storms", COLORS.hurricane]];
+
+function stormInfo(storm) {
+  const lines = [`Strongest winds: ${MPH(storm.peak)} mph (${category(storm.peak)})`];
+  if (storm.hit) {
+    const when = d3.utcFormat("%b %-d")(d3.utcParse("%Y%m%d")(storm.hit.date));
+    lines.push(`Came ashore in ${storm.hit.state} on ${when} at ${MPH(storm.hit.wind)} mph (${category(storm.hit.wind)})`);
+  } else lines.push(`Brought rain, wind or waves to ${LIST.format(storm.states)}`);
+  return { title: `Hurricane ${storm.name[0]}${storm.name.slice(1).toLowerCase()}, ${storm.id.slice(4)}`, lines };
+}
+
+// On the maps of one kind: that kind's reports. On the maps of everything: all ten.
+function stateInfo(name, r, kind) {
+  if (!r) return { title: name, lines: ["No reports"] };
+  if (kind) {
+    const n = r[`${kind}_events`];
+    return { title: name, lines: [`${n ? count(n) : "No"} ${REPORTS[kind]} report${n === 1 ? "" : "s"}, 2016–2025`] };
+  }
+  return { title: name, lines: [`${r.types} of the ${KINDS} kinds. Reports, 2016–2025:`],
+    rows: d3.sort(KIND_ROWS.map(([k, label, color]) => ({ label, color, n: r[`${k}_events`] })), (d) => -d.n) };
+}
+
+function createTip() {
+  const tip = document.body.appendChild(Object.assign(document.createElement("div"), { className: "map-tip", hidden: true }));
+  const line = (tag, text, cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+  return {
+    hide() { tip.hidden = true; },
+    show({ title, lines, rows = [] }, x, y) {
+      tip.replaceChildren(line("b", title), ...lines.map((t) => line("p", t)), ...rows.map((d) => {
+        const row = line("div", "", d.n ? "tip-row" : "tip-row is-none");
+        row.style.setProperty("--c", d.color);
+        row.append(line("span", d.label), line("span", count(d.n)));
+        return row;
+      }));
+      tip.hidden = false;
+      const w = tip.offsetWidth, h = tip.offsetHeight, gap = 16;
+      tip.style.left = `${Math.max(8, x + gap + w > innerWidth - 8 ? x - gap - w : x + gap)}px`;
+      tip.style.top = `${Math.max(8, Math.min(y + gap, innerHeight - h - 8))}px`;
+    }
+  };
+}
+
 // ---------- map ----------
 
 export function createIntro(container, data) {
@@ -121,6 +177,29 @@ export function createIntro(container, data) {
   let tilt = 0;
   let width = 0;
   let view = null;
+  const tip = createTip();
+  const touch = window.matchMedia("(hover: none)");
+  const hint = document.getElementById("intro-hint");
+
+  const clear = () => { tip.hide(); view?.highlight(null); };
+  function point(event) {
+    const el = event.target.closest(".intro-state, .track-hit");
+    if (!el || step === 0) return clear();   // the opening view is a title page, so nothing pops up there
+    const d = el.__data__, s = STEPS[step];
+    view.highlight(d);
+    const kind = REPORTS[s.fill] ? s.fill : s.layers.length === 1 || s.layers.includes("pacific") ? s.layers[0] : null;
+    tip.show(d.points ? stormInfo(d) : stateInfo(d.properties.name, data.byFips.get(d.id), kind), event.clientX, event.clientY);
+  }
+  container.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") point(e); });
+  container.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") clear(); });
+  document.addEventListener("click", (e) => (container.contains(e.target) ? point(e) : clear()));   // taps
+  window.addEventListener("scroll", clear, { passive: true });
+
+  function setHint() {
+    const paths = STEPS[step].layers.includes("hurricane");
+    hint.textContent = touch.matches ? "Tap the map for details" : `Hover over a ${paths ? "storm path or state" : "state"} for details`;
+  }
+  setHint();
 
   // The map sits on a "stage" with perspective, so rotating it reads as tilting a tabletop.
   document.querySelector("#intro-key .kinds").replaceChildren(...[...MIX, ["", "Hurricanes (paths)", COLORS.hurricane]]
@@ -156,6 +235,8 @@ export function createIntro(container, data) {
     setState(next) {
       if (next === step) return;
       step = next;
+      clear();
+      setHint();
       view.update(step, reduceMotion.matches ? 0 : MOVE);
     },
     setTilt(p) {
@@ -197,9 +278,10 @@ function drawIntro(stage, data, width) {
     .attr("d", (far) => data.shapes.filter((d) => isFar(d) === far).map(path).join(""));
   const states = mapG.append("g").selectAll("path").data(data.shapes).join("path")
     .attr("class", "intro-state").attr("d", path).attr("fill", BLANK);
-  states.append("title");
   mapG.append("path").datum(data.border).attr("d", path)
     .attr("fill", "none").attr("stroke", "white").attr("stroke-width", 0.8);
+  const outline = mapG.append("path").attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.8)
+    .attr("stroke-linejoin", "round").attr("pointer-events", "none");
 
   const layers = {
     mix: svg.append("g").attr("class", "intro-mix"),
@@ -250,39 +332,50 @@ function drawIntro(stage, data, width) {
       .attr("stroke-linecap", "round").attr("stroke-opacity", 0.9).attr("fill", "none");
   }
 
-  const titled = (d) => `${d.name[0]}${d.name.slice(1).toLowerCase()} (${d.id.slice(4)})`;
-  function tracks(g, storms) {
-    const lines = g.selectAll("path").data(storms).join("path")
-      .attr("d", (d) => geo({ type: "LineString", coordinates: d.points }))
-      .attr("fill", "none").attr("stroke", COLORS.hurricane).attr("stroke-width", 1.6)
-      .attr("stroke-opacity", 0.75).attr("stroke-linecap", "round");
-    lines.append("title").text(titled);
-    return lines;
+  // Each storm is a thin line, plus a wide invisible one on top that makes it easy to hover.
+  function tracks(g, storms, line, dash = null) {
+    const d = (storm) => line({ type: "LineString", coordinates: storm.points });
+    g.append("g").selectAll("path").data(storms).join("path").attr("class", "track")
+      .attr("d", d).attr("fill", "none").attr("stroke", COLORS.hurricane).attr("stroke-width", 1.6)
+      .attr("stroke-opacity", 0.75).attr("stroke-linecap", "round").attr("stroke-dasharray", dash);
+    g.append("g").selectAll("path").data(storms).join("path").attr("class", "track-hit")
+      .attr("d", d).attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 11);
   }
-  tracks(layers.hurricane, data.hurricanes);
+  for (const { hit } of data.hurricanes) hit.state ??= nearestState(projection(hit.at));
+  tracks(layers.hurricane, data.hurricanes, geo);
   drawPacific();
 
+  // The state a storm came ashore in: the one whose outline passes closest to the landfall point.
+  function nearestState([x, y]) {
+    const distance = (shape) => d3.min(shape.geometry.coordinates.flat(shape.geometry.type === "Polygon" ? 1 : 2),
+      (d) => Math.hypot(d[0] - x, d[1] + top - y));
+    return d3.least(data.shapes, distance).properties.name;
+  }
+
   // The Alaska and Hawaii insets sit where the ocean off Mexico would be, right where Pacific storms
-  // travel. So this layer has its own Hawaii box, in the corner, and update() hides the two insets.
+  // travel. So this layer has its own Hawaii box, out to the side of California and clear of those
+  // storms, and update() hides the two insets. The box shrinks to the room there is beside the map.
   function drawPacific() {
     const g = layers.pacific, k = 1300, x0 = 487.5, y0 = 305 + top;
     const west = d3.geoPath(d3.geoAlbers().scale(k).translate([x0, y0]).clipExtent([[-30, top], [W, H]]));
-    tracks(g.append("g"), data.pacific).attr("stroke-dasharray", "7 5").attr("d", (d) => west({ type: "LineString", coordinates: d.points }));
-    const box = { x: -30, y: 580, w: 164, h: 108 };
+    tracks(g, data.pacific, west, "7 5");
+    const left = stage.node().getBoundingClientRect().left;
+    const card = window.innerWidth > 900 ? document.querySelector(".scrolly-intro .step").getBoundingClientRect().right + 16 : 4;
+    const right = 22, s = Math.max(0.35, Math.min(1, ((left - card) * W / width + right) / 164));
+    const box = { x: right - 164 * s, y: 340, w: 164 * s, h: 108 * s };
     const inset = g.append("g");
     inset.append("rect").attr("x", box.x).attr("y", box.y).attr("width", box.w).attr("height", box.h)
       .attr("fill", PAPER).attr("stroke", "#bbb");
     // the same projection the atlas uses for Hawaii, moved into the box
-    const dx = box.x + box.w / 2 - 273, dy = box.y + box.h / 2 - 640;
+    const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
     const hawaii = d3.geoPath(d3.geoConicEqualArea().rotate([157, 0]).center([-3, 19.9]).parallels([8, 18])
-      .scale(k).translate([x0 - 0.205 * k + dx, y0 + 0.212 * k + dy])
+      .scale(k * s).translate([cx + s * (x0 - 0.205 * k - 273), cy + s * (y0 + 0.212 * k - 640)])
       .clipExtent([[box.x, box.y], [box.x + box.w, box.y + box.h]]));
-    inset.append("path").attr("d", path(data.shapes.find((d) => d.id === "15")))
-      .attr("transform", `translate(${dx},${top + dy})`).attr("fill", "#d5d1ca");
-    tracks(inset.append("g"), data.pacific.filter((d) => hawaii({ type: "LineString", coordinates: d.points })))
-      .attr("stroke-dasharray", "7 5").attr("d", (d) => hawaii({ type: "LineString", coordinates: d.points }));
-    inset.append("text").attr("x", box.x + 8).attr("y", box.y + 18).attr("font-size", 13).attr("font-weight", 600)
-      .attr("fill", MUTED).attr("stroke", PAPER).attr("stroke-width", 4).attr("paint-order", "stroke").text("Hawaii");
+    inset.append("path").datum(data.shapes.find((d) => d.id === "15")).attr("class", "intro-state").attr("d", path)
+      .attr("transform", `translate(${cx},${cy}) scale(${s}) translate(-273,${top - 640})`).attr("fill", "#d5d1ca");
+    tracks(inset, data.pacific.filter((d) => hawaii({ type: "LineString", coordinates: d.points })), hawaii, "7 5");
+    inset.append("text").attr("x", box.x).attr("y", box.y - 7).attr("font-size", Math.max(14, 11 * W / width)).attr("font-weight", 600)
+      .attr("fill", MUTED).text("Hawaii");
   }
 
   const key = svg.append("g").attr("class", "intro-key").attr("transform", "translate(0,6)");
@@ -296,21 +389,11 @@ function drawIntro(stage, data, width) {
       d3.quantize(d3.piecewise(d3.interpolateRgb, ["#eed9c4", "#c98a86", "#7a2f4f"]), KINDS + 1 - fewest)),
     heat: shade("heat"), wildfire: shade("wildfire"), wind: shade("wind")
   };
-  const NOUN = { heat: "heat reports", wildfire: "wildfire reports", wind: "reports of hurricane-force winds" };
-  const fillFor = (mode, d) => {
+    const fillFor = (mode, d) => {
     const r = row(d);
     if (!r || mode === "blank") return BLANK;
     return mode === "types" ? scales.types(r.types) : scales[mode](r[`${mode}_events`]);
   };
-  const titleFor = (mode, d) => {
-    const r = row(d);
-    const name = d.properties.name;
-    if (!r) return `${name}: no reports`;
-    if (mode === "types") return `${name}: ${r.types} of the ${KINDS} kinds`;
-    if (NOUN[mode]) return `${name}: ${d3.format(",")(r[`${mode}_events`])} ${NOUN[mode]}`;
-    return name;
-  };
-
   function drawKey(s) {
     key.selectAll("*").remove();
     if (!s.key) return;
@@ -319,7 +402,7 @@ function drawIntro(stage, data, width) {
       .attr("fill", INK).text(s.key);
     if (s.layers.includes("pacific")) {
       const g = key.selectAll(".line").data([["Atlantic: came ashore as a hurricane", null], ["Pacific: rain, wind or waves reached the US", "7 5"]])
-        .join("g").attr("transform", (d, i) => `translate(0,${(30 + i * 18) * big})`);
+        .join("g").attr("transform", (d, i) => `translate(0,${big > 1 ? 38 + i * 25 : 30 + i * 18})`);
       g.append("line").attr("x2", 34 * big).attr("stroke", COLORS.hurricane).attr("stroke-width", 2 * big).attr("stroke-dasharray", (d) => d[1]);
       g.append("text").attr("x", 42 * big).attr("y", 4 * big).attr("font-size", 12 * big).attr("fill", MUTED).text((d) => d[0]);
     }
@@ -329,7 +412,7 @@ function drawIntro(stage, data, width) {
       g.append("rect").attr("width", 40).attr("height", 10).attr("fill", scales.types);
       g.append("text").attr("x", 20).attr("y", 25).attr("text-anchor", "middle").attr("font-size", 13)
         .attr("fill", MUTED).text((d) => d);
-    } else if (NOUN[s.fill]) {
+    } else if (REPORTS[s.fill]) {
       const sc = scales[s.fill];
       const max = sc.domain()[1];
       const stops = d3.range(0, 1.01, 0.1);
@@ -349,7 +432,6 @@ function drawIntro(stage, data, width) {
       .attr("fill-opacity", s.faint ? 0.55 : 1)
       .attr("opacity", (d) => (s.layers.includes("pacific") && isFar(d) ? 0 : 1));
     coast.transition().duration(ms).ease(ease).attr("opacity", (far) => (far && s.layers.includes("pacific") ? 0 : 1));
-    states.select("title").text((d) => titleFor(s.fill, d));
     // coming back to the map of everything, the kinds pile up one after another
     if (stepNo === 7 && ms) {
       layers.mix.selectAll("path").interrupt().attr("opacity", 0).transition()
@@ -359,7 +441,7 @@ function drawIntro(stage, data, width) {
     for (const [name, g] of Object.entries(layers)) {
       const on = s.layers.includes(name);
       g.transition().duration(ms).ease(ease).attr("opacity", on ? (s.faint ? 0.4 : 1) : 0);
-      g.style("pointer-events", on && !s.faint ? null : "none");
+      g.style("pointer-events", on && !s.faint && name !== "mix" && name !== "tornado" ? null : "none");   // dots let the state below be hovered
     }
     key.transition().duration(ms / 2).attr("opacity", 0)
       .on("end", () => { drawKey(s); key.transition().duration(ms / 2).attr("opacity", 1); });
@@ -385,5 +467,13 @@ function drawIntro(stage, data, width) {
     key.style("visibility", k > 0.5 ? "hidden" : null);
   }
 
-  return { update, tilt };
+  // the state or storm under the pointer (null: none)
+  function highlight(d) {
+    const storm = d?.points ? d : null;
+    svg.selectAll(".track").attr("stroke-width", (t) => (t === storm ? 3.4 : 1.6))
+      .attr("stroke-opacity", (t) => (t === storm ? 1 : storm ? 0.25 : 0.75));
+    outline.attr("d", d && !storm && !(d.id === "15" && layers.pacific.style("pointer-events") !== "none") ? path(d) : null);
+  }
+
+  return { update, tilt, highlight };
 }

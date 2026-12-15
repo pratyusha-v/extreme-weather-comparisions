@@ -471,3 +471,21 @@ details.fold[open] { padding-bottom: 20px; }
 .scrolly-intro:has(.step-wide.is-active) .intro-notes { opacity: 0 !important; } /* bindHero sets it inline */
 /* words over the dots of the opening map stay readable */
 #hero-title p { text-shadow: 0 0 5px var(--paper), 0 0 5px var(--paper), 0 0 10px var(--paper); }
+
+/* ---- Opening map: the "hover for details" label and the box it opens (js/intro.js) ---- */
+.scrolly-intro .fig-line { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.scrolly-intro .fig-line p { margin: 0; }
+.scrolly-intro .fig-line span { margin-right: 10px; }
+.scrolly-intro #intro-hint { flex: none; padding: 5px 12px 6px; border-radius: 99px; background: var(--ink); color: var(--paper); font: 600 13px/1.25 var(--sans); }
+/* only the words catch the pointer, so the map beside them can be hovered */
+.scrolly-intro .step { pointer-events: none; }
+.scrolly-intro .step > * { pointer-events: auto; }
+.intro-state, .track-hit { cursor: default; }
+.map-tip { position: fixed; z-index: 50; width: max-content; max-width: min(270px, calc(100vw - 16px)); padding: 11px 14px 12px; background: var(--paper); border: 1px solid var(--ink); box-shadow: 0 6px 18px rgb(36 36 34 / 0.14); color: var(--ink); font: 14px/1.4 var(--sans); pointer-events: none; }
+.map-tip[hidden] { display: none; }
+.map-tip b { display: block; font: 500 17px/1.3 var(--serif); }
+.map-tip p { margin: 4px 0 0; }
+.tip-row { display: flex; justify-content: space-between; gap: 20px; margin-top: 2px; font-size: 13px; }
+.tip-row span:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--c); }
+.tip-row span:last-child { font-variant-numeric: tabular-nums; }
+.tip-row.is-none { opacity: 0.5; }

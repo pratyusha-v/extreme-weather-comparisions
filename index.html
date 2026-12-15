@@ -30,7 +30,7 @@
             </nav>
           </div>
           <div class="scrolly-graphic">
-            <p class="fig-line"><span>Figure 1</span> Where extreme weather hits</p>
+            <div class="fig-line"><p><span>Figure 1</span> Where extreme weather hits</p><p id="intro-hint"></p></div>
           <div id="intro-map"></div>
             <div class="intro-notes">
             <p class="chart-note" id="intro-note"><b>Note:</b> This map shows where, not how often or whether things are getting worse. NOAA logs a report for each county or forecast zone an event touches, so one big storm can create many reports. Shading shows where reports came from, not how many separate disasters there were.</p>
@@ -859,6 +859,7 @@
           <li><b>Deaths and injuries</b> are the ones NOAA lists as directly caused by the event. Heat deaths are often missed, so the true number is higher.</li>
           <li><b>The map of everything:</b> one dot for every 30 reports of each kind in each state. Tornado, hail, flood and most wind reports come with coordinates, so those dots sit at the place of a randomly chosen report. NOAA files heat, wildfire, drought, winter storm and cold reports by county or forecast zone, so we scatter those dots at random inside the state. Hurricanes are drawn as paths.</li>
           <li><b>Tornado dots:</b> where each tornado rated EF1 or stronger touched down. <b>Solid hurricane lines:</b> the path of each Atlantic hurricane that came ashore in the mainland US at hurricane strength. <b>Dashed lines:</b> Pacific hurricanes that NOAA's storm reports name as bringing rain, wind or waves to Hawaii or the western US. None of these crossed the US coast at hurricane strength, so they can't be picked the same way.</li>
+          <li><b>Hover details:</b> a storm's winds are the highest sustained winds in NOAA's HURDAT2 records, rounded to the nearest 5 mph. For Atlantic hurricanes, we show the strongest US landfall and the state nearest to it. For Pacific hurricanes, we list the states whose NOAA reports name the storm. State numbers are NOAA reports, so one storm can count many times.</li>
         </ul>
         <h3>Sources</h3>
         <ul class="sources">
