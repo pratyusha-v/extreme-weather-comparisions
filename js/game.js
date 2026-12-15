@@ -96,7 +96,7 @@ const choiceLabel = (q, choice) => (choice === "mixed" ? MIXED : q[choice]);
 
 export function createCallCard(container, questionId, calls) {
   const q = QUESTIONS.find((d) => d.id === questionId);
-  const card = el("section", { className: "ew-card", ariaLabel: `Make your call: ${q.title}` });
+  const card = el("div", { role: "group", className: "ew-card", ariaLabel: `Make your call: ${q.title}` });
   card.append(
     el("h3", { textContent: `Make your call: ${q.title}` }),
     el("p", { textContent: "Which side does the data back? Guess now, check at the end of this question." })

@@ -1,8 +1,8 @@
-// The line of dots at the top: shows how far through the story you are, and jumps between parts.
-// Big dots are the intro and the four questions, spread evenly. Small dots are the stops inside each one.
-//   const progress = createProgress(nav, parts, { onJump(name) {} });
+// The line at the top: four dots, one per question, and a fill that shows how far through the story
+// you are. Scrolling down shows only the line; scrolling up (or hovering) brings the names back.
+//   createProgress(nav, parts, { onJump(name) {} });
 //   parts: [{ name: "q1", label: "More often?", el: <section> }, ...]
-const STOPS = ".call, .fig-head, .conclusion"; // elements inside a part that get a small dot
+const FIRST = 0.1, GAP = 0.25; // where the dots sit along the line, 0 to 1: the intro comes before the first
 
 const make = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -14,42 +14,37 @@ export function createProgress(nav, parts, { onJump }) {
   const line = make("div", { className: "progress-line" });
   const fill = make("span", { className: "progress-fill" });
   line.append(make("span", { className: "progress-track" }), fill);
-  const stops = [];
-
-  parts.forEach((part, i) => {
-    const inside = [...part.el.querySelectorAll(STOPS)];
-    [part.el, ...inside].forEach((el, j) => {
-      const at = (i + j / (inside.length + 1)) / parts.length; // 0 to 1 along the line
-      if (!el.id) el.id = `${part.name}-stop-${j}`;
-      const label = j === 0 ? part.label : el.dataset.stop ?? el.querySelector("h2").textContent;
-      const link = make("a", { href: `#${el.id}`, className: j > 0 ? "stop" : i === parts.length - 1 ? "stop stop-big stop-last" : "stop stop-big" },
-        make("span", { className: "stop-label", textContent: label }));
-      link.style.left = `${at * 100}%`;
-      link.addEventListener("click", () => onJump(part.name));
-      line.append(link);
-      stops.push({ el, link, at, big: j === 0 });
-    });
+  const stops = parts.map((part, i) => {
+    const at = FIRST + i * GAP;
+    const link = make("a", { href: `#${part.el.id}`, className: "stop" },
+      make("span", { className: "stop-label", textContent: part.label }));
+    link.style.left = `${at * 100}%`;
+    link.addEventListener("click", () => onJump(part.name));
+    line.append(link);
+    return { el: part.el, link, at };
   });
   nav.replaceChildren(line);
 
   let waiting = false;
+  let last = window.scrollY;
   function update() {
     waiting = false;
-    // a stop counts as reached when its top is just below the line
-    const here = nav.offsetHeight + window.innerHeight * 0.25;
+    const y = window.scrollY;
+    if (Math.abs(y - last) > 6) {
+      nav.classList.toggle("is-open", y < last && y > 0);
+      last = y;
+    }
+    const here = window.innerHeight * 0.4; // a question is reached when its page fills most of the screen
     const tops = stops.map((s) => s.el.getBoundingClientRect().top);
-    const end = document.documentElement.getBoundingClientRect().bottom - window.innerHeight + here;
-    let now = 0;
-    tops.forEach((top, i) => { if (top <= here) now = i; });
-    const next = now + 1 < stops.length ? { top: tops[now + 1], at: stops[now + 1].at } : { top: end, at: 1 };
-    const from = now === 0 ? here - window.scrollY : tops[now]; // the line is empty at the very top
-    const part = Math.min(1, Math.max(0, (here - from) / Math.max(1, next.top - from)));
-    fill.style.transform = `scaleX(${stops[now].at + (next.at - stops[now].at) * part})`;
-
-    const bigNow = stops.slice(0, now + 1).findLast((s) => s.big);
+    const end = document.documentElement.scrollHeight - window.innerHeight - y + here;
+    const now = tops.findLastIndex((top) => top <= here); // -1 = still in the intro
+    const from = now < 0 ? { top: here - y, at: 0 } : { top: tops[now], at: stops[now].at };
+    const to = now + 1 < stops.length ? { top: tops[now + 1], at: stops[now + 1].at } : { top: end, at: 1 };
+    const part = Math.min(1, Math.max(0, (here - from.top) / Math.max(1, to.top - from.top)));
+    fill.style.transform = `scaleX(${from.at + (to.at - from.at) * part})`;
     stops.forEach((s, i) => {
       s.link.classList.toggle("is-past", i <= now);
-      if (s === bigNow) s.link.setAttribute("aria-current", "true"); else s.link.removeAttribute("aria-current");
+      if (i === now) s.link.setAttribute("aria-current", "true"); else s.link.removeAttribute("aria-current");
     });
   }
   const onScroll = () => { if (!waiting) { waiting = true; requestAnimationFrame(update); } };

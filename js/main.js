@@ -1,4 +1,4 @@
-// Loads the data, tracks each chart's step, and runs the line of dots at the top.
+// Loads the data, tracks each chart's step, and runs the line at the top.
 import { loadAll, tornadoRows, hurricaneText } from "./data.js";
 import { countChart, pctChart } from "./charts.js";
 import { swapAnimated } from "./morph.js";
@@ -8,11 +8,12 @@ import { createCalls, createCallCard, createScoreboard, ANSWER_KEY, keyFromQ2 } 
 import { loadQ2, createQ2 } from "./q2.js";
 import { loadQ3, createQ3 } from "./q3.js";
 import { createProgress } from "./progress.js";
+import { createPages } from "./pages.js";
 import { loadStudies, createQ4Chart } from "./q4.js";
 
 const state = {}; // chart name -> what its active card asks for
 
-// Height left for a chart under the line of dots at the top.
+// Height left for a chart under the line at the top.
 const nav = document.querySelector(".progress");
 const room = () => window.innerHeight - nav.offsetHeight;
 
@@ -24,7 +25,8 @@ function pin(graphic) {
   const wide = window.innerWidth > 900, gap = wide ? 12 : 0;
   const spare = room() - graphic.offsetHeight;
   let top = gap;
-  if (spare >= gap * 2) {
+  const focused = !wide && name !== "intro" && state[name]?.focus?.length; // phones: keep these rows above the card
+  if (spare >= gap * 2 && !focused) {
     // Q4 sits higher, to leave room for the study details that open under it
     if (wide) top = name === "q4" ? Math.min(spare / 2, Math.max(14, (window.innerHeight - 800) * 0.35)) : spare / 2;
   } else if (graphic.querySelector(".q4-detail:not(.is-empty)")) {
@@ -35,7 +37,7 @@ function pin(graphic) {
       .map((el) => el.getBoundingClientRect()).filter((r) => r.height);
     if (rows.length) {
       const middle = (Math.min(...rows.map((r) => r.top)) + Math.max(...rows.map((r) => r.bottom))) / 2 - box.top;
-      top = Math.min(gap, Math.max(spare - gap, room() / 2 - middle));
+      top = wide ? Math.min(gap, Math.max(spare - gap, room() / 2 - middle)) : Math.min(gap, room() * 0.3 - middle);
     } else if (name === "q2") top = spare - gap; // the hurricane piles at the bottom are the biggest
   }
   graphic.style.top = `${Math.round(nav.offsetHeight + top)}px`;
@@ -167,7 +169,7 @@ const observer = new IntersectionObserver((entries) => {
 
 document.querySelectorAll(".scrolly .step, #hero").forEach((card) => observer.observe(card));
 
-// ---- The line of dots at the top ----
+// ---- The line at the top, and the pages ----
 // Jumping into a part puts its charts back to the start, so they match the text you land on.
 function resetPart(name) {
   document.querySelectorAll(`#${name} .scrolly`).forEach((section) => {
@@ -178,9 +180,10 @@ function resetPart(name) {
     apply(chart);
   });
 }
-createProgress(nav, [["intro", "Intro"], ["q1", "More often?"], ["q2", "Why are costs rising?"],
+createProgress(nav, [["q1", "More often?"], ["q2", "Why are costs rising?"],
   ["q3", "Worse in the past?"], ["q4", "Can we blame climate?"]]
   .map(([name, label]) => ({ name, label, el: document.getElementById(name) })), { onJump: resetPart });
+createPages(nav);
 
 // A reload starts at the top (or at the part named in the link). Otherwise it could land between
 // two cards, where no step is active and the chart would not match the text.

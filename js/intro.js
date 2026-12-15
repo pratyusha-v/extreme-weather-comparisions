@@ -22,8 +22,10 @@ const MIX = [["winter", "Winter storms", "#9db4cf"], ["drought", "Drought", "#d9
   ["tornado", "Tornadoes", COLORS.tornado], ["cold", "Extreme cold", "#56b4c9"], ["wildfire", "Wildfire", COLORS.wildfire]];
 const REPORTS_PER_DOT = 30;          // same number as in scripts/prep_q2.py
 const KINDS = 10;                     // kinds of extreme weather counted in mapintro.csv
-const SHIFT = 0.12;                  // hero: how far right the map sits, as a share of its width
-const TILT = { x: 58, z: -24 };      // hero tilt in degrees; 0 = flat
+// The opening view: a tilted map, big enough to run off the window and behind the title.
+const TILT = { x: 50, z: -17 };      // degrees; 0 = flat
+const HERO = { size: 1.08, x: 0.55, y: 0.03 }; // width and middle as shares of the window; y: share of the map's width
+const FAR = { x: 400, y: -570 };    // Alaska and Hawaii move here in the opening view (map units)
 
 // What each step shows. fill: how states are coloured; layers: which marks are on.
 const STEPS = [
@@ -95,8 +97,7 @@ export function bindHero(hero, intro, title, note) {
     ticking = true;
     requestAnimationFrame(() => {
       const r = hero.getBoundingClientRect();
-      const span = Math.max(1, r.height - window.innerHeight);
-      const p = Math.min(1, Math.max(0, -r.top / span));
+      const p = Math.min(1, Math.max(0, -r.top / r.height));
       hero.closest(".scrolly").style.setProperty("--flat", p);
       intro.setTilt(p);
       if (title) {
@@ -171,6 +172,8 @@ function drawIntro(stage, data, width) {
   const path = d3.geoPath();             // the atlas is already projected
   const geo = d3.geoPath(projection);    // for longitude/latitude data
 
+  const isFar = (d) => d.id === "02" || d.id === "15";   // Alaska and Hawaii
+
   stage.selectAll(".intro-map").remove();
   const plate = stage.append("div").attr("class", "intro-map")
     .style("transform-origin", "50% 60%").style("will-change", "transform");
@@ -181,7 +184,8 @@ function drawIntro(stage, data, width) {
     .style("position", "absolute").style("inset", "0").style("overflow", "visible")
     .style("filter", "blur(14px)").style("will-change", "opacity");
   shadow.append("path").attr("transform", `translate(-14,${top + 34})`)
-    .attr("d", data.shapes.map(path).join("")).attr("fill", "#333");
+    .attr("d", data.shapes.filter((d) => !isFar(d)).map(path).join("")).attr("fill", "#333");
+  const shadowFar = shadow.append("path").attr("d", data.shapes.filter(isFar).map(path).join("")).attr("fill", "#333");
   const svg = plate.append("svg")
     .attr("viewBox", [0, 0, W, H]).attr("width", width).attr("height", width * H / W)
     .attr("role", "img")
@@ -189,7 +193,6 @@ function drawIntro(stage, data, width) {
     .style("display", "block").style("position", "relative").style("font-family", "inherit").style("overflow", "visible");
 
   const mapG = svg.append("g").attr("transform", `translate(0,${top})`);
-  const isFar = (d) => d.id === "02" || d.id === "15";   // Alaska and Hawaii
   const coast = mapG.selectAll(".intro-coast").data([false, true]).join("path").attr("class", "intro-coast")
     .attr("d", (far) => data.shapes.filter((d) => isFar(d) === far).map(path).join(""));
   const states = mapG.append("g").selectAll("path").data(data.shapes).join("path")
@@ -219,9 +222,9 @@ function drawIntro(stage, data, width) {
     const random = d3.randomLcg(0.42);
     const pen = document.createElement("canvas").getContext("2d");
     const placed = d3.group(data.dots, (d) => d.kind, (d) => d.fips);
-    const chunks = [];
+    const chunks = [], farDots = [];
     for (const [kind, , color] of MIX) {
-      const dots = (placed.get(kind) ? [...placed.get(kind).values()].flat() : [])
+      let dots = (placed.get(kind) ? [...placed.get(kind).values()].flat() : [])
         .map((d) => projection([+d.lon, +d.lat])).filter(Boolean);
       for (const shape of data.shapes) {
         const count = data.byFips.get(shape.id)?.[`${kind}_events`] ?? 0;
@@ -234,11 +237,15 @@ function drawIntro(stage, data, width) {
           if (pen.isPointInPath(area, x, y)) { dots.push([x, y + top]); need--; }
         }
       }
+      // Alaska's and Hawaii's dots go in their own paths, because they move with the two insets
+      const isInset = (d) => d[1] - top > 470 && d[0] < 385 - Math.max(0, 560 - (d[1] - top)) * 0.9;
+      farDots.push({ kind, color, k: CHUNKS, far: true, d: dots.filter(isInset).map((d) => `M${d[0].toFixed(1)},${d[1].toFixed(1)}h0`).join("") });
+      dots = dots.filter((d) => !isInset(d));
       for (let k = 0; k < CHUNKS; k++) {
         chunks.push({ kind, color, k, d: dots.filter((_, i) => i % CHUNKS === k).map((d) => `M${d[0].toFixed(1)},${d[1].toFixed(1)}h0`).join("") });
       }
     }
-    layers.mix.selectAll("path").data(d3.sort(chunks, (d) => d.k)).join("path")
+    layers.mix.selectAll("path").data([...d3.sort(chunks, (d) => d.k), ...farDots]).join("path")
       .attr("d", (d) => d.d).attr("stroke", (d) => d.color).attr("stroke-width", 3.6)
       .attr("stroke-linecap", "round").attr("stroke-opacity", 0.9).attr("fill", "none");
   }
@@ -361,9 +368,19 @@ function drawIntro(stage, data, width) {
 
   function tilt(p) {
     const k = 1 - p;
-    const slide = width * SHIFT * k;   // clear of the title while tilted
+    const box = stage.node().getBoundingClientRect(), screen = document.documentElement.clientWidth;
+    const hero = width < 600 ? { scale: 1.5, x: 0.02, y: 0.1 } : {
+      scale: HERO.size * screen / width,
+      x: (HERO.x * screen - (box.left + box.width / 2)) / width,
+      y: HERO.y
+    };
     plate.style("transform",
-      `translate(${slide}px, ${-9 * k}%) rotateX(${TILT.x * k}deg) rotateZ(${TILT.z * k}deg) scale(${0.85 + 0.15 * p})`);
+      `translate(${hero.x * width * k}px, ${hero.y * width * k}px) rotateX(${TILT.x * k}deg) rotateZ(${TILT.z * k}deg) scale(${1 + (hero.scale - 1) * k})`);
+    const aside = k ? `translate(${FAR.x * k},${FAR.y * k})` : null;
+    states.filter(isFar).attr("transform", aside);
+    coast.filter((far) => far).attr("transform", aside);
+    shadowFar.attr("transform", `translate(${FAR.x * k - 14},${FAR.y * k + top + 34})`);
+    layers.mix.selectAll("path").filter((d) => d.far).attr("transform", aside);
     shadow.style("opacity", 0.35 * k);
     key.style("visibility", k > 0.5 ? "hidden" : null);
   }

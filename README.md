@@ -13,7 +13,8 @@ img/grain.png     the faint paper texture
 js/data.js        loaders + decadeRate, yearlyCounts, series, countSeries
 js/charts.js      countRow, rowChart, countChart, pctChart builders
 js/main.js        scroll cards, which chart state each card shows, and where each figure is pinned
-js/progress.js    the line of dots at the top: shows progress and jumps between parts
+js/progress.js    the line at the top: one dot per question; names show when scrolling up or hovering
+js/pages.js       one page per scroll, links to the sources at the end, and "Back to reading"
 js/callouts.js    labels that point at the charts and fade in and out
 js/morph.js       animates the Q1 charts between states
 js/intro.js       the opening map: tilted hero, where each kind of weather hits, then all ten kinds at once
@@ -29,6 +30,11 @@ scripts/prep_q2.py  downloads NOAA, BLS and Census data and writes data/costsq2.
 
 Each scroll card in `index.html` says what its chart should show: `data-step` (chart state),
 `data-focus` (rows to spotlight) and `data-callouts` (labels from `js/callouts.js`).
+
+The story is a stack of full-screen pages (`.page`, plus each `.step` card). CSS scroll snapping
+locks them in place; pages taller than the window scroll normally until their edge. Each question's
+colours are the `--q` and `--tint` variables in `css/style.css`. All methods and sources sit in
+`#sources` at the end of the page.
 
 ## Run locally
 
